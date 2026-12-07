@@ -325,7 +325,7 @@ export function BoasPraticasCard({
                 {/* Divisor + Prazo + Status */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 pt-2.5 dark:border-zinc-800">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                    <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                    <Clock className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
                     <span>Prazo: últimos {item.maxMonths} meses</span>
                   </div>
 
@@ -351,7 +351,7 @@ export function BoasPraticasCard({
                 {/* Situação detalhada */}
                 <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-600 dark:text-zinc-400">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                     <span>{item.detailText}</span>
                   </span>
 
@@ -392,7 +392,7 @@ export function BoasPraticasCard({
                       <select
                         value={editFulfilled ? "sim" : "nao"}
                         onChange={(e) => setEditFulfilled(e.target.value === "sim")}
-                        className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                       >
                         <option value="sim">Realizada / Em dia</option>
                         <option value="nao">Pendente / Não realizada</option>
@@ -407,7 +407,7 @@ export function BoasPraticasCard({
                         value={editDate}
                         onChange={(e) => setEditDate(e.target.value)}
                         disabled={!editFulfilled}
-                        className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800 disabled:opacity-50"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 disabled:opacity-50"
                       />
                     </div>
                   </div>
@@ -432,7 +432,7 @@ export function BoasPraticasCard({
                       value={editNotes}
                       onChange={(e) => setEditNotes(e.target.value)}
                       placeholder="Observação opcional (ex: exame avaliado na UBS)..."
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                     />
                   </div>
 
@@ -447,7 +447,7 @@ export function BoasPraticasCard({
                       type="button"
                       onClick={cancelEdit}
                       disabled={saving}
-                      className="rounded-lg border border-zinc-300 px-3 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 cursor-pointer"
+                      className="rounded-lg border border-zinc-300 bg-white px-3 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
                     >
                       Cancelar
                     </button>

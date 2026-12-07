@@ -73,7 +73,7 @@ interface ReconciledUser extends UserProfileDoc {
 
 export default function ConfiguracoesPage() {
   const router = useRouter();
-  const { role, userUnitId, userUnitNome, userProfile } = useAuth();
+  const { role, isVisitor, userUnitId, userUnitNome, userProfile } = useAuth();
 
   const [activeTab, setActiveTab] = useState<"unidades" | "microareas" | "acs" | "usuarios" | "cargas" | "diagnostico" | "parametros" | "manutencao">("microareas");
   const [params, setParams] = useState<DcntParameters>(DEFAULT_DCNT_PARAMETERS);
@@ -149,7 +149,7 @@ export default function ConfiguracoesPage() {
     email: "",
     senhaInicial: "",
     confirmarSenha: "",
-    perfil: "GERENTE" as "ADMIN" | "GERENTE" | "ACS",
+    perfil: "GERENTE" as "ADMIN" | "GERENTE" | "ACS" | "VISITANTE",
     unidadeId: "",
   });
   const [isCreatingUser, setIsCreatingUser] = useState(false);
@@ -239,7 +239,7 @@ export default function ConfiguracoesPage() {
       const list = await getAllActiveUnitsFromStore();
       setUnits(list);
 
-      const targetUnitId = (role as string) === "GERENTE" && userUnitId ? normalizeUnitId(userUnitId) : (list.length > 0 ? list[0].id : "");
+      const targetUnitId = ((role as string) === "GERENTE" || isVisitor) && userUnitId ? normalizeUnitId(userUnitId) : (list.length > 0 ? list[0].id : "");
       setSelectedUnitId(targetUnitId);
     } catch (err) {
       // Ignorar
@@ -461,6 +461,7 @@ export default function ConfiguracoesPage() {
 
   const handleSaveParameters = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isVisitor) return;
     setIsSavingParams(true);
     setParamsSavedMessage(null);
     try {
@@ -476,6 +477,7 @@ export default function ConfiguracoesPage() {
 
   const handleCreateMicroarea = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isVisitor) return;
     if (!newMicroareaCode.trim() || !selectedUnitId) return;
     setIsCreatingMicroarea(true);
     try {
@@ -991,7 +993,7 @@ export default function ConfiguracoesPage() {
             onClick={() => setActiveTab("unidades")}
             className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeTab === "unidades"
               ? "border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400"
-              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               }`}
           >
             <Building2 className="h-4 w-4" />
@@ -1003,7 +1005,7 @@ export default function ConfiguracoesPage() {
           onClick={() => setActiveTab("microareas")}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeTab === "microareas"
             ? "border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400"
-            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
         >
           <MapPin className="h-4 w-4" />
@@ -1014,7 +1016,7 @@ export default function ConfiguracoesPage() {
           onClick={() => setActiveTab("acs")}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeTab === "acs"
             ? "border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400"
-            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
         >
           <UserCheck className="h-4 w-4" />
@@ -1028,7 +1030,7 @@ export default function ConfiguracoesPage() {
           }}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeTab === "cargas"
             ? "border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400"
-            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
         >
           <FileSpreadsheet className="h-4 w-4" />
@@ -1040,7 +1042,7 @@ export default function ConfiguracoesPage() {
             onClick={() => setActiveTab("usuarios")}
             className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeTab === "usuarios"
               ? "border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400"
-              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               }`}
           >
             <Users className="h-4 w-4" />
@@ -1052,7 +1054,7 @@ export default function ConfiguracoesPage() {
           onClick={() => setActiveTab("diagnostico")}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeTab === "diagnostico"
             ? "border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400"
-            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
         >
           <ShieldCheck className="h-4 w-4" />
@@ -1063,7 +1065,7 @@ export default function ConfiguracoesPage() {
           onClick={() => setActiveTab("parametros")}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeTab === "parametros"
             ? "border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400"
-            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
         >
           <Sliders className="h-4 w-4" />
@@ -1091,15 +1093,15 @@ export default function ConfiguracoesPage() {
       {activeTab !== "unidades" && activeTab !== "usuarios" && activeTab !== "cargas" && activeTab !== "manutencao" && (
         <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 flex items-center justify-between my-4">
           <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-blue-600" />
+            <Building2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
               Unidade de Saúde:
             </span>
           </div>
 
-          {(role as string) === "GERENTE" ? (
+          {(role as string) === "GERENTE" || isVisitor ? (
             <span className="text-xs font-extrabold text-blue-900 bg-blue-100 dark:bg-blue-950 dark:text-blue-300 px-3 py-1 rounded-md">
-              {userUnitNome || "USF Arrozal 3"} (USF Arrozal 3 - Fixo)
+              {userUnitNome || "USF Arrozal 3"} ({isVisitor ? "Somente Leitura" : "Fixo"})
             </span>
           ) : (
             <select
@@ -1129,23 +1131,25 @@ export default function ConfiguracoesPage() {
                 Microáreas identificadas da planilha do e-SUS APS (ou pré-cadastradas) e seus ACS responsáveis. Quando um ACS é vinculado a uma microárea, todos os pacientes dessa microárea passam automaticamente para a carteira dele.
               </p>
             </div>
-            <form onSubmit={handleCreateMicroarea} className="flex items-center gap-2">
-              <input
-                type="text"
-                placeholder="Ex: 56 ou Microárea 56"
-                value={newMicroareaCode}
-                onChange={(e) => setNewMicroareaCode(e.target.value)}
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-              />
-              <button
-                type="submit"
-                disabled={isCreatingMicroarea || !newMicroareaCode.trim()}
-                className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 cursor-pointer disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Cadastrar Microárea</span>
-              </button>
-            </form>
+            {!isVisitor && (
+              <form onSubmit={handleCreateMicroarea} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="Ex: 56 ou Microárea 56"
+                  value={newMicroareaCode}
+                  onChange={(e) => setNewMicroareaCode(e.target.value)}
+                  className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                />
+                <button
+                  type="submit"
+                  disabled={isCreatingMicroarea || !newMicroareaCode.trim()}
+                  className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 cursor-pointer disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Cadastrar Microárea</span>
+                </button>
+              </form>
+            )}
           </div>
 
           {loadingMicroareas ? (
@@ -1157,7 +1161,7 @@ export default function ConfiguracoesPage() {
           ) : (
             <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-100 bg-zinc-50 uppercase text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 font-bold">
+                <thead className="border-b border-zinc-100 bg-zinc-50 uppercase text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-400 font-bold">
                   <tr>
                     <th className="px-4 py-3">Microárea</th>
                     <th className="px-4 py-3">Área a que Pertence</th>
@@ -1207,16 +1211,21 @@ export default function ConfiguracoesPage() {
                           {pCount} pacientes
                         </td>
                         <td className="px-4 py-3">
-                          <span className="text-emerald-600 font-bold">Ativa</span>
+                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">Ativa</span>
                         </td>
                         <td className="px-4 py-3">
-                          {m.tipoMicroarea === "NORMAL" && (
+                          {isVisitor ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                              <Lock className="h-3 w-3" />
+                              Somente leitura
+                            </span>
+                          ) : m.tipoMicroarea === "NORMAL" && (
                             <button
                               onClick={() => {
                                 setEditingMicroarea(m);
                                 setSelectedAcsForMicroarea(m.acsId || "");
                               }}
-                              className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+                              className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                               <span>{m.acsId ? "Alterar ACS" : "Associar ACS"}</span>
@@ -1246,25 +1255,27 @@ export default function ConfiguracoesPage() {
               </p>
             </div>
 
-            <button
-              onClick={() => {
-                setNewAcsForm({
-                  nome: "",
-                  email: "",
-                  telefone: "",
-                  unidadeId: selectedUnitId,
-                  senhaInicial: "Admin@123456",
-                  criarAuthImediato: true,
-                  microareaIds: [],
-                });
-                setQuickAcsMaInput("");
-                setShowNewAcsModal(true);
-              }}
-              className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 cursor-pointer"
-            >
-              <UserPlus className="h-4 w-4" />
-              <span>Novo ACS</span>
-            </button>
+            {!isVisitor && (
+              <button
+                onClick={() => {
+                  setNewAcsForm({
+                    nome: "",
+                    email: "",
+                    telefone: "",
+                    unidadeId: selectedUnitId,
+                    senhaInicial: "Admin@123456",
+                    criarAuthImediato: true,
+                    microareaIds: [],
+                  });
+                  setQuickAcsMaInput("");
+                  setShowNewAcsModal(true);
+                }}
+                className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 cursor-pointer"
+              >
+                <UserPlus className="h-4 w-4" />
+                <span>Novo ACS</span>
+              </button>
+            )}
           </div>
 
           {loadingAcs ? (
@@ -1276,7 +1287,7 @@ export default function ConfiguracoesPage() {
           ) : (
             <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-100 bg-zinc-50 uppercase text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 font-bold">
+                <thead className="border-b border-zinc-100 bg-zinc-50 uppercase text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-400 font-bold">
                   <tr>
                     <th className="px-4 py-3">Nome</th>
                     <th className="px-4 py-3">E-mail</th>
@@ -1332,11 +1343,17 @@ export default function ConfiguracoesPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`font-bold ${a.ativo !== false ? "text-emerald-600" : "text-red-600"}`}>
+                          <span className={`font-bold ${a.ativo !== false ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
                             {a.ativo !== false ? "Ativo" : "Inativo"}
                           </span>
                         </td>
                         <td className="px-4 py-3">
+                          {isVisitor ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                              <Lock className="h-3 w-3" />
+                              Somente leitura
+                            </span>
+                          ) : (
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => handleOpenAssignMicroareas(a)}
@@ -1384,6 +1401,7 @@ export default function ConfiguracoesPage() {
                               {a.ativo !== false ? "Desativar" : "Ativar"}
                             </button>
                           </div>
+                          )}
                         </td>
                       </tr>
                     );
@@ -1526,7 +1544,7 @@ export default function ConfiguracoesPage() {
           ) : (
             <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-100 bg-zinc-50 uppercase text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 font-bold">
+                <thead className="border-b border-zinc-100 bg-zinc-50 uppercase text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-400 font-bold">
                   <tr>
                     <th className="px-4 py-3">Data e Hora</th>
                     <th className="px-4 py-3">Responsável pela Carga</th>
@@ -1561,13 +1579,13 @@ export default function ConfiguracoesPage() {
                       <td className="px-4 py-3 font-bold text-zinc-900 dark:text-zinc-100">
                         {c.total_registros}
                       </td>
-                      <td className="px-4 py-3 font-bold text-blue-600">
+                      <td className="px-4 py-3 font-bold text-blue-600 dark:text-blue-400">
                         +{c.novos_pacientes || 0}
                       </td>
-                      <td className="px-4 py-3 font-extrabold text-emerald-600">
+                      <td className="px-4 py-3 font-extrabold text-emerald-600 dark:text-emerald-400">
                         +{c.novos_atendimentos || 0}
                       </td>
-                      <td className="px-4 py-3 font-extrabold text-purple-600">
+                      <td className="px-4 py-3 font-extrabold text-purple-600 dark:text-purple-400">
                         +{c.novos_pesos || 0}
                       </td>
                       <td className="px-4 py-3">
@@ -1611,7 +1629,7 @@ export default function ConfiguracoesPage() {
 
           <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-zinc-100 bg-zinc-50 uppercase text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 font-bold">
+              <thead className="border-b border-zinc-100 bg-zinc-50 uppercase text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-400 font-bold">
                 <tr>
                   <th className="px-4 py-3">Nome</th>
                   <th className="px-4 py-3">E-mail</th>
@@ -1643,7 +1661,7 @@ export default function ConfiguracoesPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`font-bold ${u.ativo !== false ? "text-emerald-600" : "text-red-600"}`}>
+                        <span className={`font-bold ${u.ativo !== false ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
                           {u.ativo !== false ? "Ativo" : "Inativo"}
                         </span>
                       </td>
@@ -1709,14 +1727,16 @@ export default function ConfiguracoesPage() {
                 Auditoria em tempo real das microáreas, cobertura de ACS e sincronização dos pacientes importados do e-SUS APS.
               </p>
             </div>
-            <button
-              onClick={handleRunMigration}
-              disabled={isMigrating}
-              className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 cursor-pointer disabled:opacity-50"
-            >
-              {isMigrating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-              <span>Sincronizar Pacientes e Microáreas</span>
-            </button>
+            {!isVisitor && (
+              <button
+                onClick={handleRunMigration}
+                disabled={isMigrating}
+                className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 cursor-pointer disabled:opacity-50"
+              >
+                {isMigrating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                <span>Sincronizar Pacientes e Microáreas</span>
+              </button>
+            )}
           </div>
 
           {migrationResult && (
@@ -1727,26 +1747,26 @@ export default function ConfiguracoesPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500">Total de Pacientes na Unidade</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Total de Pacientes na Unidade</span>
               <p className="text-2xl font-extrabold text-zinc-900 dark:text-zinc-100 mt-1">
                 {unitDiag?.totalPacientes ?? 0}
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500">Microáreas Mapeadas</span>
-              <p className="text-2xl font-extrabold text-blue-600 mt-1">
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Microáreas Mapeadas</span>
+              <p className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">
                 {unitDiag?.totalMicroareas ?? microareas.length}
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500">Microáreas sem ACS</span>
-              <p className="text-2xl font-extrabold text-amber-600 mt-1">
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Microáreas sem ACS</span>
+              <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">
                 {unitDiag?.microareasSemACS ?? 0}
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500">Pacientes Sem Microárea</span>
-              <p className="text-2xl font-extrabold text-red-600 mt-1">
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Pacientes Sem Microárea</span>
+              <p className="text-2xl font-extrabold text-red-600 dark:text-red-400 mt-1">
                 {unitDiag?.pacientesSemMicroarea ?? 0}
               </p>
             </div>
@@ -1754,7 +1774,7 @@ export default function ConfiguracoesPage() {
 
           <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 space-y-2 text-xs text-zinc-600 dark:text-zinc-300">
             <h3 className="font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-              <Info className="h-4 w-4 text-blue-600" />
+              <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               Como funciona o vínculo ACS ↔ Microárea ↔ Pacientes
             </h3>
             <p>
@@ -1790,6 +1810,7 @@ export default function ConfiguracoesPage() {
           )}
 
           <form onSubmit={handleSaveParameters} className="space-y-6">
+            <fieldset disabled={isVisitor} className="space-y-6 disabled:opacity-80">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Prazos de Monitoramento */}
               <div className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4 dark:border-zinc-800 dark:bg-zinc-900">
@@ -1807,7 +1828,7 @@ export default function ConfiguracoesPage() {
                       max={36}
                       value={params.monthsWithoutPA}
                       onChange={(e) => setParams({ ...params, monthsWithoutPA: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -1820,7 +1841,7 @@ export default function ConfiguracoesPage() {
                       max={24}
                       value={params.monthsWithoutVisit}
                       onChange={(e) => setParams({ ...params, monthsWithoutVisit: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -1833,7 +1854,7 @@ export default function ConfiguracoesPage() {
                       max={36}
                       value={params.monthsWithoutMedicalCare ?? 6}
                       onChange={(e) => setParams({ ...params, monthsWithoutMedicalCare: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -1855,7 +1876,7 @@ export default function ConfiguracoesPage() {
                       max={220}
                       value={params.systolicAlteradaCutoff ?? 140}
                       onChange={(e) => setParams({ ...params, systolicAlteradaCutoff: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -1868,7 +1889,7 @@ export default function ConfiguracoesPage() {
                       max={140}
                       value={params.diastolicAlteradaCutoff ?? 90}
                       onChange={(e) => setParams({ ...params, diastolicAlteradaCutoff: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -1881,7 +1902,7 @@ export default function ConfiguracoesPage() {
                       max={80}
                       value={params.elderlyAgeCutoff}
                       onChange={(e) => setParams({ ...params, elderlyAgeCutoff: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -1894,7 +1915,7 @@ export default function ConfiguracoesPage() {
                       max={5}
                       value={params.childUnder2AgeCutoff ?? 2}
                       onChange={(e) => setParams({ ...params, childUnder2AgeCutoff: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -1908,7 +1929,7 @@ export default function ConfiguracoesPage() {
                       max={35}
                       value={params.overweightImcCutoff}
                       onChange={(e) => setParams({ ...params, overweightImcCutoff: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -1922,7 +1943,7 @@ export default function ConfiguracoesPage() {
                       max={45}
                       value={params.obesityImcCutoff}
                       onChange={(e) => setParams({ ...params, obesityImcCutoff: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -1950,7 +1971,7 @@ export default function ConfiguracoesPage() {
                         priorityWeights: { ...params.priorityWeights, alteredPA: Number(e.target.value) },
                       })
                     }
-                    className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -1968,7 +1989,7 @@ export default function ConfiguracoesPage() {
                         priorityWeights: { ...params.priorityWeights, outdatedPA: Number(e.target.value) },
                       })
                     }
-                    className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -1986,7 +2007,7 @@ export default function ConfiguracoesPage() {
                         priorityWeights: { ...params.priorityWeights, outdatedVisit: Number(e.target.value) },
                       })
                     }
-                    className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -2004,7 +2025,7 @@ export default function ConfiguracoesPage() {
                         priorityWeights: { ...params.priorityWeights, elderly: Number(e.target.value) },
                       })
                     }
-                    className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -2022,7 +2043,7 @@ export default function ConfiguracoesPage() {
                         priorityWeights: { ...params.priorityWeights, childUnder2: Number(e.target.value) },
                       })
                     }
-                    className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -2040,7 +2061,7 @@ export default function ConfiguracoesPage() {
                         priorityWeights: { ...params.priorityWeights, obesity: Number(e.target.value) },
                       })
                     }
-                    className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -2104,7 +2125,7 @@ export default function ConfiguracoesPage() {
                           max={36}
                           value={bp.monthsA}
                           onChange={(e) => updateBp({ monthsA: Number(e.target.value) })}
-                          className="w-full rounded-lg border border-zinc-300 p-1.5 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                          className="w-full rounded-lg border border-zinc-300 bg-white p-1.5 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                       </div>
                     </div>
@@ -2127,7 +2148,7 @@ export default function ConfiguracoesPage() {
                           max={36}
                           value={bp.monthsB}
                           onChange={(e) => updateBp({ monthsB: Number(e.target.value) })}
-                          className="w-full rounded-lg border border-zinc-300 p-1.5 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                          className="w-full rounded-lg border border-zinc-300 bg-white p-1.5 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                       </div>
                     </div>
@@ -2150,7 +2171,7 @@ export default function ConfiguracoesPage() {
                           max={36}
                           value={bp.monthsC}
                           onChange={(e) => updateBp({ monthsC: Number(e.target.value) })}
-                          className="w-full rounded-lg border border-zinc-300 p-1.5 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                          className="w-full rounded-lg border border-zinc-300 bg-white p-1.5 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                       </div>
                     </div>
@@ -2174,7 +2195,7 @@ export default function ConfiguracoesPage() {
                             max={36}
                             value={bp.monthsD}
                             onChange={(e) => updateBp({ monthsD: Number(e.target.value) })}
-                            className="w-full rounded-lg border border-zinc-300 p-1.5 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                            className="w-full rounded-lg border border-zinc-300 bg-white p-1.5 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                           />
                         </div>
                         <div>
@@ -2185,7 +2206,7 @@ export default function ConfiguracoesPage() {
                             max={12}
                             value={bp.minVisitsD}
                             onChange={(e) => updateBp({ minVisitsD: Number(e.target.value) })}
-                            className="w-full rounded-lg border border-zinc-300 p-1.5 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                            className="w-full rounded-lg border border-zinc-300 bg-white p-1.5 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                           />
                         </div>
                         <div>
@@ -2196,7 +2217,7 @@ export default function ConfiguracoesPage() {
                             max={180}
                             value={bp.minIntervalDaysD}
                             onChange={(e) => updateBp({ minIntervalDaysD: Number(e.target.value) })}
-                            className="w-full rounded-lg border border-zinc-300 p-1.5 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                            className="w-full rounded-lg border border-zinc-300 bg-white p-1.5 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                           />
                         </div>
                       </div>
@@ -2220,7 +2241,7 @@ export default function ConfiguracoesPage() {
                           max={36}
                           value={bp.monthsE}
                           onChange={(e) => updateBp({ monthsE: Number(e.target.value) })}
-                          className="w-full rounded-lg border border-zinc-300 p-1.5 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                          className="w-full rounded-lg border border-zinc-300 bg-white p-1.5 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                       </div>
                     </div>
@@ -2243,7 +2264,7 @@ export default function ConfiguracoesPage() {
                           max={36}
                           value={bp.monthsF}
                           onChange={(e) => updateBp({ monthsF: Number(e.target.value) })}
-                          className="w-full rounded-lg border border-zinc-300 p-1.5 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                          className="w-full rounded-lg border border-zinc-300 bg-white p-1.5 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                       </div>
                     </div>
@@ -2261,7 +2282,7 @@ export default function ConfiguracoesPage() {
                         max={6}
                         value={bp.highAttentionMinPending ?? 3}
                         onChange={(e) => updateBp({ highAttentionMinPending: Number(e.target.value) })}
-                        className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                        className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                       />
                     </div>
                     <div>
@@ -2274,7 +2295,7 @@ export default function ConfiguracoesPage() {
                         max={6}
                         value={bp.mediumAttentionMinPending ?? 2}
                         onChange={(e) => updateBp({ mediumAttentionMinPending: Number(e.target.value) })}
-                        className="w-full rounded-lg border border-zinc-300 p-2 font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                        className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                       />
                     </div>
                   </div>
@@ -2296,15 +2317,24 @@ export default function ConfiguracoesPage() {
               );
             })()}
 
+            </fieldset>
+
             <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={isSavingParams}
-                className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-blue-700 cursor-pointer disabled:opacity-50"
-              >
-                {isSavingParams ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                <span>Salvar Parâmetros no Supabase</span>
-              </button>
+              {isVisitor ? (
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300">
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Alteração de parâmetros bloqueada no Modo Visitante</span>
+                </span>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={isSavingParams}
+                  className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-blue-700 cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingParams ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  <span>Salvar Parâmetros no Supabase</span>
+                </button>
+              )}
             </div>
           </form>
         </div>
@@ -2428,7 +2458,7 @@ export default function ConfiguracoesPage() {
                   placeholder="Ex: Maria da Silva"
                   value={newUserForm.nome}
                   onChange={(e) => setNewUserForm({ ...newUserForm, nome: e.target.value })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   required
                 />
               </div>
@@ -2440,7 +2470,7 @@ export default function ConfiguracoesPage() {
                   placeholder="maria.gerente@usf.gov.br"
                   value={newUserForm.email}
                   onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   required
                 />
               </div>
@@ -2450,10 +2480,11 @@ export default function ConfiguracoesPage() {
                 <select
                   value={newUserForm.perfil}
                   onChange={(e) => setNewUserForm({ ...newUserForm, perfil: e.target.value as any })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800 font-bold cursor-pointer"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 font-bold cursor-pointer"
                 >
                   <option value="GERENTE">GERENTE DE UNIDADE</option>
                   <option value="ACS">ACS (AGENTE COMUNITÁRIO)</option>
+                  <option value="VISITANTE">VISITANTE (SOMENTE LEITURA)</option>
                   <option value="ADMIN">ADMINISTRADOR GLOBAL</option>
                 </select>
               </div>
@@ -2464,7 +2495,7 @@ export default function ConfiguracoesPage() {
                   <select
                     value={newUserForm.unidadeId || selectedUnitId}
                     onChange={(e) => setNewUserForm({ ...newUserForm, unidadeId: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800 cursor-pointer"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 cursor-pointer"
                     required
                   >
                     {units.map((u) => (
@@ -2483,7 +2514,7 @@ export default function ConfiguracoesPage() {
                   placeholder="••••••••"
                   value={newUserForm.senhaInicial}
                   onChange={(e) => setNewUserForm({ ...newUserForm, senhaInicial: e.target.value })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   required
                 />
               </div>
@@ -2495,7 +2526,7 @@ export default function ConfiguracoesPage() {
                   placeholder="••••••••"
                   value={newUserForm.confirmarSenha}
                   onChange={(e) => setNewUserForm({ ...newUserForm, confirmarSenha: e.target.value })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   required
                 />
               </div>
@@ -2505,7 +2536,7 @@ export default function ConfiguracoesPage() {
                   type="button"
                   onClick={() => setShowNewUserModal(false)}
                   disabled={isCreatingUser}
-                  className="rounded-lg border px-3 py-1.5 cursor-pointer disabled:opacity-50"
+                  className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -2540,7 +2571,7 @@ export default function ConfiguracoesPage() {
                     placeholder="Ex: Maria da Silva"
                     value={newAcsForm.nome}
                     onChange={(e) => setNewAcsForm({ ...newAcsForm, nome: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     required
                   />
                 </div>
@@ -2552,7 +2583,7 @@ export default function ConfiguracoesPage() {
                     placeholder="maria.silva@usf.gov.br"
                     value={newAcsForm.email}
                     onChange={(e) => setNewAcsForm({ ...newAcsForm, email: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     required
                   />
                 </div>
@@ -2566,7 +2597,7 @@ export default function ConfiguracoesPage() {
                     placeholder="(24) 99999-8888"
                     value={newAcsForm.telefone}
                     onChange={(e) => setNewAcsForm({ ...newAcsForm, telefone: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
 
@@ -2577,13 +2608,13 @@ export default function ConfiguracoesPage() {
                       type="text"
                       value={selectedUnitObj?.nome || "USF Arrozal 3"}
                       disabled
-                      className="w-full rounded-lg border p-2 bg-zinc-100 dark:bg-zinc-800 font-bold"
+                      className="w-full rounded-lg border border-zinc-300 bg-zinc-100 p-2 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 font-bold"
                     />
                   ) : (
                     <select
                       value={newAcsForm.unidadeId || selectedUnitId}
                       onChange={(e) => setNewAcsForm({ ...newAcsForm, unidadeId: e.target.value })}
-                      className="w-full rounded-lg border p-2 dark:bg-zinc-800 cursor-pointer"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 cursor-pointer"
                       required
                     >
                       {units.map((u) => (
@@ -2616,7 +2647,7 @@ export default function ConfiguracoesPage() {
                     placeholder="••••••••"
                     value={newAcsForm.senhaInicial}
                     onChange={(e) => setNewAcsForm({ ...newAcsForm, senhaInicial: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     required
                   />
                 </div>
@@ -2643,7 +2674,7 @@ export default function ConfiguracoesPage() {
                     placeholder="Nova microárea (ex: 57)"
                     value={quickAcsMaInput}
                     onChange={(e) => setQuickAcsMaInput(e.target.value)}
-                    className="flex-1 rounded-lg border p-1.5 text-xs bg-zinc-50 dark:bg-zinc-800"
+                    className="flex-1 rounded-lg border border-zinc-300 bg-zinc-50 p-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                   <button
                     type="button"
@@ -2722,7 +2753,7 @@ export default function ConfiguracoesPage() {
                   type="button"
                   onClick={() => setShowNewAcsModal(false)}
                   disabled={isCreatingAcs}
-                  className="rounded-lg border px-3 py-1.5 cursor-pointer disabled:opacity-50"
+                  className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -2762,7 +2793,7 @@ export default function ConfiguracoesPage() {
                   placeholder="Código da microárea (ex: 57)"
                   value={quickMicroareaCode}
                   onChange={(e) => setQuickMicroareaCode(e.target.value)}
-                  className="flex-1 rounded-lg border p-2 text-xs bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
+                  className="flex-1 rounded-lg border border-zinc-300 bg-white p-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 />
                 <button
                   type="button"
@@ -2821,12 +2852,12 @@ export default function ConfiguracoesPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button
-                onClick={() => setAssignAcsTarget(null)}
-                className="rounded-lg border px-4 py-2 text-xs font-bold cursor-pointer"
-              >
-                Concluir
-              </button>
+                <button
+                  onClick={() => setAssignAcsTarget(null)}
+                  className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
+                >
+                  Concluir
+                </button>
             </div>
           </div>
         </div>
@@ -2837,7 +2868,7 @@ export default function ConfiguracoesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900 border border-amber-200 dark:border-amber-900/60 space-y-4">
             <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-extrabold text-base">
-              <AlertTriangle className="h-6 w-6 text-amber-600" />
+              <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400" />
               <h3>Transferência de Responsabilidade</h3>
             </div>
 
@@ -2852,7 +2883,7 @@ export default function ConfiguracoesPage() {
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setTransferConflictPrompt(null)}
-                className="rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
               >
                 Cancelar
               </button>
@@ -2917,7 +2948,7 @@ export default function ConfiguracoesPage() {
                   placeholder="••••••••"
                   value={createAccessForm.senhaInicial}
                   onChange={(e) => setCreateAccessForm({ ...createAccessForm, senhaInicial: e.target.value })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   required
                 />
               </div>
@@ -2929,7 +2960,7 @@ export default function ConfiguracoesPage() {
                   placeholder="••••••••"
                   value={createAccessForm.confirmarSenha}
                   onChange={(e) => setCreateAccessForm({ ...createAccessForm, confirmarSenha: e.target.value })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   required
                 />
               </div>
@@ -2950,7 +2981,7 @@ export default function ConfiguracoesPage() {
                   type="button"
                   onClick={() => setCreateAccessTarget(null)}
                   disabled={isCreatingAccess}
-                  className="rounded-lg border px-3 py-1.5 cursor-pointer disabled:opacity-50"
+                  className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -2995,7 +3026,7 @@ export default function ConfiguracoesPage() {
                   type="password"
                   value={resetPassForm.novaSenha}
                   onChange={(e) => setResetPassForm({ ...resetPassForm, novaSenha: e.target.value })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   required
                 />
               </div>
@@ -3006,7 +3037,7 @@ export default function ConfiguracoesPage() {
                   type="password"
                   value={resetPassForm.confirmarSenha}
                   onChange={(e) => setResetPassForm({ ...resetPassForm, confirmarSenha: e.target.value })}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   required
                 />
               </div>
@@ -3016,7 +3047,7 @@ export default function ConfiguracoesPage() {
                   type="button"
                   onClick={() => setResetPassTarget(null)}
                   disabled={isResettingPass}
-                  className="rounded-lg border px-3 py-1.5 cursor-pointer disabled:opacity-50"
+                  className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -3047,7 +3078,7 @@ export default function ConfiguracoesPage() {
                 <select
                   value={selectedAcsForMicroarea}
                   onChange={(e) => setSelectedAcsForMicroarea(e.target.value)}
-                  className="w-full rounded-lg border p-2 dark:bg-zinc-800 cursor-pointer"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 cursor-pointer"
                 >
                   <option value="">Nenhum (Sem ACS atribuído)</option>
                   {acsUsers.map((a) => (
@@ -3061,7 +3092,7 @@ export default function ConfiguracoesPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   onClick={() => setEditingMicroarea(null)}
-                  className="rounded-lg border px-3 py-1.5 cursor-pointer"
+                  className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -3094,7 +3125,7 @@ export default function ConfiguracoesPage() {
                     placeholder="Ex: USF Piraí Centro"
                     value={newUnitForm.nome}
                     onChange={(e) => setNewUnitForm({ ...newUnitForm, nome: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     required
                   />
                 </div>
@@ -3106,7 +3137,7 @@ export default function ConfiguracoesPage() {
                     placeholder="Ex: USF-001"
                     value={newUnitForm.codigo}
                     onChange={(e) => setNewUnitForm({ ...newUnitForm, codigo: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800 font-mono"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 font-mono"
                     required
                   />
                 </div>
@@ -3120,7 +3151,7 @@ export default function ConfiguracoesPage() {
                     placeholder="Ex: Piraí"
                     value={newUnitForm.municipio}
                     onChange={(e) => setNewUnitForm({ ...newUnitForm, municipio: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
 
@@ -3132,7 +3163,7 @@ export default function ConfiguracoesPage() {
                       placeholder="Ex: 1234567"
                       value={newUnitForm.cnes}
                       onChange={(e) => setNewUnitForm({ ...newUnitForm, cnes: e.target.value })}
-                      className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -3140,7 +3171,7 @@ export default function ConfiguracoesPage() {
                     <select
                       value={newUnitForm.tipo}
                       onChange={(e) => setNewUnitForm({ ...newUnitForm, tipo: e.target.value })}
-                      className="w-full rounded-lg border p-2 dark:bg-zinc-800 cursor-pointer"
+                      className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 cursor-pointer"
                     >
                       <option value="USF">USF</option>
                       <option value="UBS">UBS</option>
@@ -3158,7 +3189,7 @@ export default function ConfiguracoesPage() {
                     placeholder="Ex: Dr. Marcelo Rocha"
                     value={newUnitForm.responsavelNome}
                     onChange={(e) => setNewUnitForm({ ...newUnitForm, responsavelNome: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     required
                   />
                 </div>
@@ -3170,7 +3201,7 @@ export default function ConfiguracoesPage() {
                     placeholder="Ex: Gerente da Unidade"
                     value={newUnitForm.responsavelCargo}
                     onChange={(e) => setNewUnitForm({ ...newUnitForm, responsavelCargo: e.target.value })}
-                    className="w-full rounded-lg border p-2 dark:bg-zinc-800"
+                    className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -3195,7 +3226,7 @@ export default function ConfiguracoesPage() {
                         placeholder="gerente@dcntsaude.gov.br"
                         value={newUnitForm.gerenteEmail}
                         onChange={(e) => setNewUnitForm({ ...newUnitForm, gerenteEmail: e.target.value })}
-                        className="w-full rounded-lg border p-2 bg-white dark:bg-zinc-800 text-xs"
+                        className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 text-xs"
                         required={newUnitForm.criarGerenteImediato}
                       />
                     </div>
@@ -3206,7 +3237,7 @@ export default function ConfiguracoesPage() {
                         placeholder="••••••••"
                         value={newUnitForm.gerenteSenha}
                         onChange={(e) => setNewUnitForm({ ...newUnitForm, gerenteSenha: e.target.value })}
-                        className="w-full rounded-lg border p-2 bg-white dark:bg-zinc-800 text-xs"
+                        className="w-full rounded-lg border border-zinc-300 bg-white p-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 text-xs"
                         required={newUnitForm.criarGerenteImediato}
                       />
                     </div>
@@ -3219,7 +3250,7 @@ export default function ConfiguracoesPage() {
                   type="button"
                   onClick={() => setShowNewUnitModal(false)}
                   disabled={isCreatingUnit}
-                  className="rounded-lg border px-3 py-1.5 cursor-pointer disabled:opacity-50"
+                  className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -3283,7 +3314,7 @@ export default function ConfiguracoesPage() {
                   value={purgeConfirmText}
                   onChange={(e) => setPurgeConfirmText(e.target.value)}
                   placeholder={purgeModalTarget === "patients" ? "APAGAR PACIENTES" : "APAGAR CARGAS"}
-                  className="w-full rounded-lg border border-zinc-300 p-2 font-mono font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-mono font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   autoFocus
                   required
                 />

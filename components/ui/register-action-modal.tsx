@@ -354,7 +354,7 @@ export function RegisterActionModal({
               required
               value={actionDate}
               onChange={(e) => setActionDate(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+              className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />
           </div>
           <div>
@@ -362,7 +362,7 @@ export function RegisterActionModal({
             <select
               value={actionType}
               onChange={(e) => setActionType(e.target.value as PatientActionType)}
-              className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+              className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             >
               <option value="Visita Domiciliar">Visita Domiciliar</option>
               <option value="Contato Telefônico">Contato Telefônico</option>
@@ -382,7 +382,7 @@ export function RegisterActionModal({
             value={actionResult}
             onChange={(e) => setActionResult(e.target.value)}
             placeholder="Ex: Paciente orientado, PA aferida em 135/85 mmHg"
-            className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+            className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />
         </div>
 
@@ -438,14 +438,14 @@ export function RegisterActionModal({
 
                       {isChecked && (
                         <div className="flex items-center gap-2 pl-6 text-[11px]">
-                          <span className="text-zinc-500 font-semibold">Data:</span>
+                          <span className="text-zinc-600 dark:text-zinc-400 font-semibold">Data:</span>
                           <input
                             type="date"
                             value={bpDates[item.code] || actionDate}
                             onChange={(e) =>
                               setBpDates((prev) => ({ ...prev, [item.code]: e.target.value }))
                             }
-                            className="rounded border border-zinc-300 px-2 py-0.5 text-[11px] dark:border-zinc-700 dark:bg-zinc-800"
+                            className="rounded border border-zinc-300 bg-white px-2 py-0.5 text-[11px] text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                           />
                         </div>
                       )}
@@ -463,7 +463,7 @@ export function RegisterActionModal({
             value={actionNotes}
             onChange={(e) => setActionNotes(e.target.value)}
             placeholder="Digite observações sobre medicação, recusa ou situação encontrada..."
-            className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+            className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />
         </div>
 
@@ -473,7 +473,7 @@ export function RegisterActionModal({
             type="date"
             value={nextReturnDate}
             onChange={(e) => setNextReturnDate(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+            className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
           />
         </div>
 
@@ -482,7 +482,7 @@ export function RegisterActionModal({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
           >
             Cancelar
           </button>

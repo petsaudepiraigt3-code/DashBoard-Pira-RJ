@@ -260,7 +260,7 @@ function PacientesContent() {
 
           <button
             onClick={loadData}
-            className="flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 cursor-pointer"
+            className="flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
             title="Atualizar dados do Supabase"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -308,7 +308,7 @@ function PacientesContent() {
                           size="sm"
                         />
                       </div>
-                      <div className="text-[11px] text-zinc-500">
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                         {p.cpf !== "Sem CPF" ? `CPF: ${p.cpf}` : p.cns !== "Sem CNS" ? `CNS: ${p.cns}` : "Sem documento"}
                       </div>
                       {p.observacaoGerenteAtual && (
@@ -341,7 +341,7 @@ function PacientesContent() {
                     </td>
                     <td className="px-4 py-3 text-zinc-700 dark:text-zinc-300">
                       <div className="font-semibold">{p.microarea}</div>
-                      <div className="text-[11px] text-zinc-500">{p.acsName}</div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400">{p.acsName}</div>
                     </td>
                     <td className="px-4 py-3 font-bold text-zinc-900 dark:text-zinc-100">
                       {p.lastPA ? `${p.lastPA.systolic}/${p.lastPA.diastolic} mmHg` : "Sem registro"}
@@ -371,7 +371,7 @@ function PacientesContent() {
                             <span>{p.observacaoGerenteAtual ? "Editar Obs." : "Observação"}</span>
                           </button>
                         )}
-                        {role === "ACS" && p.observacaoGerenteAtual && (
+                        {(role === "ACS" || role === "VISITANTE") && p.observacaoGerenteAtual && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();

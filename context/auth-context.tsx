@@ -2,18 +2,21 @@
 import { createContext, useContext, useEffect, useState, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { db, doc, getDoc, getDocs, collection } from '@/lib/store/documents';
+import { db, doc, getDoc, getDocs, collection, setReadOnlySessionMode } from '@/lib/store/documents';
 import { buildUnitAliasMap, normalizeUnitId, resolveCanonicalUnitId } from '@/lib/store/units';
+
+export type AppUserRole = 'ADMIN' | 'GERENTE' | 'ACS' | 'VISITANTE';
 
 export interface ExtendedUserProfile {
   uid: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'GERENTE' | 'ACS';
+  role: AppUserRole;
   unitId?: string | null;
   unitName?: string | null;
   assignedMicroareaCodes?: string[];
   ativo?: boolean;
+  isDemoVisitor?: boolean;
 }
 
 type AuthState = {
@@ -24,12 +27,27 @@ type AuthState = {
 };
 
 type AuthContextType = AuthState & {
-  role: 'ADMIN' | 'GERENTE' | 'ACS';
+  role: AppUserRole;
+  isVisitor: boolean;
   userUnitId: string | null;
   userUnitNome: string | null;
   logout: () => Promise<void>;
   switchUnitForAdmin: (id: string, name: string) => void;
   loginWithDevCredentials: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  loginAsVisitor: () => Promise<{ success: boolean; error?: string }>;
+};
+
+const VISITOR_DEMO_STORAGE_KEY = 'visitor_demo_session';
+
+const DEMO_VISITOR_PROFILE: ExtendedUserProfile = {
+  uid: 'visitante-demo-id',
+  name: 'Visitante (Somente Leitura)',
+  email: 'visitante@dcntsaude.gov.br',
+  role: 'VISITANTE',
+  unitId: 'USF-003',
+  unitName: 'USF Arrozal 3',
+  ativo: true,
+  isDemoVisitor: true,
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -60,6 +78,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         inFlightUid = undefined;
         if (alive) {
           if (typeof window !== 'undefined') {
+            const visitorDemo = sessionStorage.getItem(VISITOR_DEMO_STORAGE_KEY);
+            if (visitorDemo) {
+              try {
+                const parsed = JSON.parse(visitorDemo) as ExtendedUserProfile;
+                if (parsed && parsed.uid && parsed.role === 'VISITANTE' && parsed.ativo) {
+                  setReadOnlySessionMode(true);
+                  setState({
+                    user: { id: parsed.uid, email: parsed.email, user_metadata: { nome: parsed.name } } as unknown as User,
+                    userProfile: parsed,
+                    loading: false,
+                    unauthorizedMessage: null,
+                  });
+                  return;
+                }
+              } catch {
+                sessionStorage.removeItem(VISITOR_DEMO_STORAGE_KEY);
+              }
+            }
+
             if (isSupabaseConfigured) {
               localStorage.removeItem('dev_auth_logged');
             } else {
@@ -68,6 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 try {
                   const parsed = JSON.parse(devLogged) as ExtendedUserProfile;
                   if (parsed && parsed.uid && parsed.ativo) {
+                    setReadOnlySessionMode(parsed.role === 'VISITANTE');
                     setState({
                       user: { id: parsed.uid, email: parsed.email, user_metadata: { nome: parsed.name } } as unknown as User,
                       userProfile: parsed,
@@ -82,6 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               }
             }
           }
+          setReadOnlySessionMode(false);
           setState({ user: null, userProfile: null, loading: false, unauthorizedMessage: null });
         }
         return;
@@ -89,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (typeof window !== 'undefined') {
         localStorage.removeItem('dev_auth_logged');
+        sessionStorage.removeItem(VISITOR_DEMO_STORAGE_KEY);
       }
 
       try {
@@ -102,9 +142,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Seguir para fallback
         }
 
-        // 2. Caso o documento ainda não esteja reconciliado pelo UID ou sem unidadeId (para GERENTE/ACS), acionar resolve_my_profile
+        // 2. Caso o documento ainda não esteja reconciliado pelo UID ou sem unidadeId (para GERENTE/ACS/VISITANTE), acionar resolve_my_profile
         const rolePreview = String(p?.perfil || '').trim().toUpperCase();
-        const needsUnitResolution = (rolePreview === 'GERENTE' || rolePreview === 'ACS') && !p?.unidadeId && !p?.unidade_id;
+        const needsUnitResolution = (rolePreview === 'GERENTE' || rolePreview === 'ACS' || rolePreview === 'VISITANTE') && !p?.unidadeId && !p?.unidade_id;
         if (!p || !p.perfil || needsUnitResolution) {
           try {
             const { data: resolved } = await supabase.rpc('resolve_my_profile');
@@ -132,7 +172,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         const roleNorm = String(p?.perfil || '').trim().toUpperCase();
-        if (!p || !roleNorm || p.ativo === false || !['ADMIN', 'GERENTE', 'ACS'].includes(roleNorm)) {
+        if (!p || !roleNorm || p.ativo === false || !['ADMIN', 'GERENTE', 'ACS', 'VISITANTE'].includes(roleNorm)) {
           throw new Error('Seu acesso está inativo ou sem perfil. Contate o administrador.');
         }
         p.perfil = roleNorm;
@@ -210,6 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (alive && version === generation.current) {
           lastLoadedUid = user.id;
           inFlightUid = undefined;
+          setReadOnlySessionMode(p.perfil === 'VISITANTE');
           setState({
             user,
             loading: false,
@@ -303,9 +344,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         assignedMicroareaCodes: ['56', '01'],
         ativo: true,
       };
+    } else if (
+      cleanEmail === 'visitante@dcntsaude.gov.br' &&
+      (cleanPassword === 'Admin@123456' || cleanPassword === 'Visitante123!')
+    ) {
+      devProfile = { ...DEMO_VISITOR_PROFILE };
     }
 
     if (devProfile) {
+      setReadOnlySessionMode(devProfile.role === 'VISITANTE');
       if (typeof window !== 'undefined') {
         localStorage.setItem('dev_auth_logged', JSON.stringify(devProfile));
       }
@@ -322,9 +369,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: false, error: 'Credenciais inválidas.' };
   };
 
+  const loginAsVisitor = async (): Promise<{ success: boolean; error?: string }> => {
+    // 1. Tenta autenticar conta VISITANTE real no Supabase (quando provisionada pela migração SQL)
+    if (isSupabaseConfigured) {
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: 'visitante@dcntsaude.gov.br',
+          password: 'Admin@123456',
+        });
+        if (!error && data.user) {
+          const profileSnap = await getDoc(doc(db, 'usuarios', data.user.id)).catch(() => null);
+          const perfil = String(profileSnap?.data()?.perfil || '').trim().toUpperCase();
+          if (perfil === 'VISITANTE' && profileSnap?.data()?.ativo !== false) {
+            setReadOnlySessionMode(true);
+            return { success: true };
+          }
+          await supabase.auth.signOut().catch(() => {});
+        }
+      } catch {
+        // Seguir para modo visitante demonstrativo local
+      }
+    }
+
+    // 2. Modo Visitante Demonstrativo local (100% somente leitura, sem persistência no banco)
+    setReadOnlySessionMode(true);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(VISITOR_DEMO_STORAGE_KEY, JSON.stringify(DEMO_VISITOR_PROFILE));
+      localStorage.removeItem('dev_auth_logged');
+    }
+    generation.current++;
+    setState({
+      user: {
+        id: DEMO_VISITOR_PROFILE.uid,
+        email: DEMO_VISITOR_PROFILE.email,
+        user_metadata: { nome: DEMO_VISITOR_PROFILE.name },
+      } as unknown as User,
+      userProfile: DEMO_VISITOR_PROFILE,
+      loading: false,
+      unauthorizedMessage: null,
+    });
+    return { success: true };
+  };
+
   const logout = async () => {
+    setReadOnlySessionMode(false);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('dev_auth_logged');
+      sessionStorage.removeItem(VISITOR_DEMO_STORAGE_KEY);
     }
     await supabase.auth.signOut().catch(() => {});
     generation.current++;
@@ -334,16 +425,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const switchUnitForAdmin = (unitId: string, unitName: string) =>
     setState(s => (s.userProfile?.role === 'ADMIN' ? { ...s, userProfile: { ...s.userProfile, unitId, unitName } } : s));
 
+  const currentRole: AppUserRole = state.userProfile?.role || 'ACS';
+
   return (
     <AuthContext.Provider
       value={{
         ...state,
-        role: state.userProfile?.role || 'ACS',
+        role: currentRole,
+        isVisitor: currentRole === 'VISITANTE',
         userUnitId: state.userProfile?.unitId || null,
         userUnitNome: state.userProfile?.unitName || null,
         logout,
         switchUnitForAdmin,
         loginWithDevCredentials,
+        loginAsVisitor,
       }}
     >
       {children}

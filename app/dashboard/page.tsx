@@ -357,7 +357,14 @@ export default function DashboardPage() {
     generateManagerPDFReport({
       unitName: userUnitNome || userProfile?.unitName || "USF Arrozal 3",
       userName: userProfile?.name || "Gerente Arrozal 3",
-      userRole: role === "GERENTE" ? "Gerente de Unidade" : role === "ADMIN" ? "Administrador do Sistema" : role,
+      userRole:
+        role === "GERENTE"
+          ? "Gerente de Unidade"
+          : role === "ADMIN"
+          ? "Administrador do Sistema"
+          : role === "VISITANTE"
+          ? "Visitante (Somente Leitura)"
+          : role,
       generationDate: dateStr,
       filters: {
         filterACS,
@@ -380,7 +387,7 @@ export default function DashboardPage() {
       setPeriodFilter={setPeriodFilter}
     >
       {/* Aviso de Fonte de Dados */}
-      <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+      <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400 font-medium">
         <span>
           Fonte de Dados: {loadingPatients ? "Carregando..." : "Sincronizado com Supabase"}
         </span>
@@ -395,7 +402,7 @@ export default function DashboardPage() {
             <span>Filtros Globais de Monitoramento</span>
           </div>
 
-          {(role === "GERENTE" || role === "ADMIN") && (
+          {(role === "GERENTE" || role === "ADMIN" || role === "VISITANTE") && (
             <button
               onClick={handleGeneratePDF}
               className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition-colors shadow-2xs cursor-pointer"
@@ -590,32 +597,32 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Cards de Cobertura da Equipe de ACS (Gerente) */}
-      {(role as string) === "GERENTE" && coverageStats && (
+      {/* Cards de Cobertura da Equipe de ACS (Gerente / Visitante) */}
+      {((role as string) === "GERENTE" || (role as string) === "VISITANTE") && coverageStats && (
         <div className="space-y-2 my-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
             Indicadores Administrativos de Cobertura de ACS
           </h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 block">ACS Ativos</span>
-              <span className="text-base font-extrabold text-emerald-600">{coverageStats.totalACS}</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 block">ACS Ativos</span>
+              <span className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">{coverageStats.totalACS}</span>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 block">Microáreas com ACS</span>
-              <span className="text-base font-extrabold text-blue-600">{coverageStats.totalMicroareas - coverageStats.microareasSemACS}</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 block">Microáreas com ACS</span>
+              <span className="text-base font-extrabold text-blue-600 dark:text-blue-400">{coverageStats.totalMicroareas - coverageStats.microareasSemACS}</span>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 block">Microáreas sem ACS</span>
-              <span className="text-base font-extrabold text-amber-600">{coverageStats.microareasSemACS}</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 block">Microáreas sem ACS</span>
+              <span className="text-base font-extrabold text-amber-600 dark:text-amber-400">{coverageStats.microareasSemACS}</span>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 block">Sem Microárea</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 block">Sem Microárea</span>
               <span className="text-base font-extrabold text-zinc-700 dark:text-zinc-300">{coverageStats.pacientesSemMicroarea}</span>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 block">Fora da Área</span>
-              <span className="text-base font-extrabold text-purple-600">{coverageStats.pacientesForaArea}</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 block">Fora da Área</span>
+              <span className="text-base font-extrabold text-purple-600 dark:text-purple-400">{coverageStats.pacientesForaArea}</span>
             </div>
           </div>
         </div>
@@ -745,7 +752,7 @@ export default function DashboardPage() {
           </div>
           <button
             onClick={() => router.push("/busca-ativa")}
-            className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
           >
             <span>Ver busca ativa completa</span>
             <ArrowRight className="h-4 w-4" />
@@ -807,7 +814,7 @@ export default function DashboardPage() {
               Próximos Retornos / Pendências do ACS
             </h2>
           </div>
-          <span className="text-xs text-zinc-500 font-medium">
+          <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
             Acompanhamentos futuros programados pelos ACS
           </span>
         </div>
@@ -821,7 +828,7 @@ export default function DashboardPage() {
                 {pendingReturnsAtrasadosCount}
               </span>
             </div>
-            <AlertTriangle className="h-7 w-7 text-red-500 opacity-80" />
+            <AlertTriangle className="h-7 w-7 text-red-500 dark:text-red-400 opacity-80" />
           </div>
 
           <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900/60 dark:bg-amber-950/30 flex items-center justify-between">
@@ -831,7 +838,7 @@ export default function DashboardPage() {
                 {pendingReturnsHojeCount}
               </span>
             </div>
-            <Clock className="h-7 w-7 text-amber-500 opacity-80" />
+            <Clock className="h-7 w-7 text-amber-500 dark:text-amber-400 opacity-80" />
           </div>
 
           <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/60 dark:bg-blue-950/30 flex items-center justify-between">
@@ -841,19 +848,19 @@ export default function DashboardPage() {
                 {pendingReturnsAgendadosCount}
               </span>
             </div>
-            <Calendar className="h-7 w-7 text-blue-500 opacity-80" />
+            <Calendar className="h-7 w-7 text-blue-500 dark:text-blue-400 opacity-80" />
           </div>
         </div>
 
         {/* Tabela/Lista de Pendências de Retorno */}
         {sortedPendingReturns.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-zinc-200 p-6 text-center text-xs font-semibold text-zinc-500 dark:border-zinc-800">
+          <div className="rounded-lg border border-dashed border-zinc-200 p-6 text-center text-xs font-semibold text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
             Nenhuma pendência de retorno operacional registrada para os pacientes selecionados.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-zinc-200 font-bold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 text-[10px]">
+              <thead className="border-b border-zinc-200 font-bold uppercase tracking-wider text-zinc-600 dark:border-zinc-800 dark:text-zinc-400 text-[10px]">
                 <tr>
                   <th className="px-3 py-2">Paciente</th>
                   <th className="px-3 py-2">Microárea</th>

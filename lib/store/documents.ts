@@ -47,7 +47,17 @@ export async function getDocs(ref: Query) {
   return { docs, empty: !docs.length, size: docs.length, forEach: (fn: (value: ReturnType<typeof snapshot>) => void) => docs.forEach(fn) };
 }
 type Operation = { path: string; data: Data; merge: boolean; must_exist?: boolean };
+let readOnlySession = false;
+export function setReadOnlySessionMode(enabled: boolean) {
+  readOnlySession = enabled;
+}
+export function isReadOnlySessionMode(): boolean {
+  return readOnlySession;
+}
 async function commit(operations: Operation[]) {
+  if (readOnlySession) {
+    throw new Error('Modo Visitante (somente leitura): alterações ou cadastros não são permitidos.');
+  }
   const { error } = await supabase.rpc('write_documents', { operations });
   if (error) throw error;
 }

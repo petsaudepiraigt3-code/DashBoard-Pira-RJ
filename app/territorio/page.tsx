@@ -7,6 +7,7 @@ import { DEFAULT_DCNT_PARAMETERS, getDcntParametersFromStore } from "@/lib/store
 import { DcntParameters, MicroareaStats, Patient } from "@/types/dcnt";
 import { isIdoso, isObesidade, isPAAlterada, isSemVisitaACS } from "@/lib/utils/patient-filters";
 import { Modal } from "@/components/ui/modal";
+import { BadgePriority } from "@/components/ui/badge-priority";
 import { BarChartSVG } from "@/components/ui/charts";
 import { MapPin, Users, UserCheck, AlertTriangle, ChevronRight, Activity, Heart, RefreshCw } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
@@ -120,13 +121,13 @@ export default function TerritorioPage() {
   return (
     <AppLayout pageTitle="Análise Territorial por Microáreas">
       {/* Indicador de Atualização */}
-      <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+      <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400 font-medium">
         <span>
           Fonte de Dados: {loading ? "Carregando..." : `Exibindo ${finalMicroareas.length} microárea(s) do escopo (${patients.length} pacientes)`}
         </span>
         <button
           onClick={loadData}
-          className="flex items-center gap-1 text-xs text-blue-600 hover:underline cursor-pointer"
+          className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
         >
           <RefreshCw className="h-3 w-3" />
           <span>Atualizar Dados</span>
@@ -157,27 +158,27 @@ export default function TerritorioPage() {
                 <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                   Microárea {m.code}
                 </span>
-                <h3 className="mt-2 text-base font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 transition-colors">
+                <h3 className="mt-2 text-base font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                   {m.acsName}
                 </h3>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">ACS Responsável</p>
               </div>
-              <div className="rounded-lg bg-zinc-100 p-2 text-zinc-400 group-hover:bg-blue-50 group-hover:text-blue-600 dark:bg-zinc-800 dark:group-hover:bg-blue-950 dark:group-hover:text-blue-300 transition-colors">
+              <div className="rounded-lg bg-zinc-100 p-2 text-zinc-500 group-hover:bg-blue-50 group-hover:text-blue-600 dark:bg-zinc-800 dark:text-zinc-400 dark:group-hover:bg-blue-950 dark:group-hover:text-blue-300 transition-colors">
                 <ChevronRight className="h-5 w-5" />
               </div>
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800 text-center text-xs">
               <div>
-                <div className="text-zinc-400 text-[10px] uppercase font-semibold">População</div>
+                <div className="text-zinc-500 dark:text-zinc-400 text-[10px] uppercase font-semibold">População</div>
                 <div className="font-extrabold text-zinc-900 dark:text-zinc-100">{m.population}</div>
               </div>
               <div>
-                <div className="text-zinc-400 text-[10px] uppercase font-semibold">Hipertensos</div>
+                <div className="text-zinc-500 dark:text-zinc-400 text-[10px] uppercase font-semibold">Hipertensos</div>
                 <div className="font-extrabold text-blue-600 dark:text-blue-400">{m.hypertensionCount}</div>
               </div>
               <div>
-                <div className="text-zinc-400 text-[10px] uppercase font-semibold">Busca Ativa</div>
+                <div className="text-zinc-500 dark:text-zinc-400 text-[10px] uppercase font-semibold">Busca Ativa</div>
                 <div className="font-extrabold text-red-600 dark:text-red-400">{m.activeSearchCount}</div>
               </div>
             </div>
@@ -239,19 +240,19 @@ export default function TerritorioPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/60">
-                <span className="text-zinc-500">População Total:</span>
+                <span className="text-zinc-500 dark:text-zinc-400">População Total:</span>
                 <div className="text-base font-bold text-zinc-900 dark:text-zinc-100">{selectedMicroarea.population} pessoas</div>
               </div>
               <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/60">
-                <span className="text-zinc-500">Idosos (60+ anos):</span>
+                <span className="text-zinc-500 dark:text-zinc-400">Idosos (60+ anos):</span>
                 <div className="text-base font-bold text-purple-600 dark:text-purple-400">{selectedMicroarea.elderlyCount} idosos</div>
               </div>
               <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/60">
-                <span className="text-zinc-500">Pacientes com Hipertensão:</span>
+                <span className="text-zinc-500 dark:text-zinc-400">Pacientes com Hipertensão:</span>
                 <div className="text-base font-bold text-blue-600 dark:text-blue-400">{selectedMicroarea.hypertensionCount} casos</div>
               </div>
               <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/60">
-                <span className="text-zinc-500">Busca Ativa Pendente:</span>
+                <span className="text-zinc-500 dark:text-zinc-400">Busca Ativa Pendente:</span>
                 <div className="text-base font-bold text-red-600 dark:text-red-400">{selectedMicroarea.activeSearchCount} pessoas</div>
               </div>
             </div>
@@ -262,18 +263,16 @@ export default function TerritorioPage() {
               </h4>
               <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                 {microareaPatients.length === 0 ? (
-                  <p className="text-xs text-zinc-500">Nenhum paciente prioritário cadastrado para esta microárea no momento.</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Nenhum paciente prioritário cadastrado para esta microárea no momento.</p>
                 ) : (
                   microareaPatients.map((p) => (
-                    <div key={p.id} className="rounded-lg border border-zinc-100 p-2.5 text-xs dark:border-zinc-800 flex justify-between items-center">
+                    <div key={p.id} className="rounded-lg border border-zinc-200 p-2.5 text-xs dark:border-zinc-800 flex justify-between items-center gap-2">
                       <div>
                         <span className="font-bold text-zinc-900 dark:text-zinc-100">{p.name}</span>
-                        <span className="text-zinc-500 ml-2">({p.age} anos)</span>
-                        <p className="text-[11px] text-zinc-500 mt-0.5">{p.activeSearchReason}</p>
+                        <span className="text-zinc-500 dark:text-zinc-400 ml-2">({p.age} anos)</span>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{p.activeSearchReason}</p>
                       </div>
-                      <span className="rounded bg-red-100 px-2 py-0.5 font-bold text-red-800 text-[10px] dark:bg-red-950 dark:text-red-300">
-                        {p.priority}
-                      </span>
+                      <BadgePriority priority={p.priority} showIcon={false} />
                     </div>
                   ))
                 )}
