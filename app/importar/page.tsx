@@ -56,7 +56,7 @@ import {
 
 export default function ImportarPage() {
   const router = useRouter();
-  const { userProfile, role, userUnitId, userUnitNome, unauthorizedMessage } = useAuth();
+  const { userProfile, role, isVisitor, userUnitId, userUnitNome, unauthorizedMessage } = useAuth();
 
   // Unidades de Saúde
   const [units, setUnits] = useState<HealthUnit[]>([]);
@@ -132,7 +132,7 @@ export default function ImportarPage() {
       const activeUnits = await getAllActiveUnitsFromStore();
       setUnits(activeUnits);
 
-      if (role === "GERENTE" && userUnitId) {
+      if ((role === "GERENTE" || role === "VISITANTE") && userUnitId) {
         setSelectedUnitId(userUnitId);
       } else if (activeUnits.length > 0) {
         setSelectedUnitId(activeUnits[0].id);
@@ -151,7 +151,7 @@ export default function ImportarPage() {
       const data = await getImportHistoryFromStore();
       let realStoreItems = data.filter((d) => d.id && !d.id.startsWith("imp-0"));
 
-      if (role === "GERENTE" && (userUnitId || userProfile?.unitId)) {
+      if ((role === "GERENTE" || role === "VISITANTE") && (userUnitId || userProfile?.unitId)) {
         const targetUnit = userUnitId || userProfile?.unitId;
         realStoreItems = realStoreItems.filter((item) => item.unidadeId === targetUnit);
       }
@@ -278,6 +278,7 @@ export default function ImportarPage() {
 
   // Handler de Seleção de Arquivo (CSV ou XLSX)
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isVisitor) return;
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       await analyzeFile(file);
@@ -325,6 +326,7 @@ export default function ImportarPage() {
 
   // Executar a gravação real no Supabase somente após selecionar unidade e confirmar no modal
   const handleConfirmExecuteImport = async () => {
+    if (isVisitor) return;
     const activeUnitId = role === "GERENTE" ? (userUnitId || userProfile?.unitId || "") : selectedUnitId;
     if (!parseResult || !selectedFile || !activeUnitId) return;
 
@@ -372,8 +374,8 @@ export default function ImportarPage() {
     setFivePatientsError(null);
   };
 
-  const activeUnitObj = units.find((u) => u.id === (role === "GERENTE" || role === "ACS" ? userUnitId : selectedUnitId));
-  const activeUnitNameDisplay = (role === "GERENTE" || role === "ACS")
+  const activeUnitObj = units.find((u) => u.id === (role === "GERENTE" || role === "ACS" || role === "VISITANTE" ? userUnitId : selectedUnitId));
+  const activeUnitNameDisplay = (role === "GERENTE" || role === "ACS" || role === "VISITANTE")
     ? (userUnitNome || activeUnitObj?.nome || "USF Arrozal 3")
     : (activeUnitObj?.nome || "USF Selecionada");
 
@@ -385,46 +387,48 @@ export default function ImportarPage() {
           <div className="flex items-center gap-2 text-blue-900 dark:text-blue-100 font-extrabold text-sm">
             <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0" />
             <h3>
-              {role === "GERENTE" ? "IMPORTAÇÃO e-SUS APS" : "IMPORTAÇÃO ADMINISTRATIVA"}
+              {role === "GERENTE" || role === "VISITANTE" ? "IMPORTAÇÃO e-SUS APS" : "IMPORTAÇÃO ADMINISTRATIVA"}
             </h3>
           </div>
           <span className="text-xs font-bold text-blue-800 bg-blue-100 dark:bg-blue-900 dark:text-blue-200 px-2.5 py-0.5 rounded-md">
-            Perfil: {role === "GERENTE" ? "Gerente de USF" : "Administrador"}
+            Perfil: {role === "GERENTE" ? "Gerente de USF" : role === "VISITANTE" ? "Visitante (Somente Leitura)" : "Administrador"}
           </span>
         </div>
 
-        {/* CABEÇALHO DO GERENTE - UNIDADE FIXA E SOMENTE LEITURA */}
-        {role === "GERENTE" ? (
+        {/* CABEÇALHO DO GERENTE / VISITANTE - UNIDADE FIXA E SOMENTE LEITURA */}
+        {role === "GERENTE" || role === "VISITANTE" ? (
           <div className="space-y-2">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-medium p-3 rounded-lg bg-white dark:bg-zinc-900 border border-blue-200/80 dark:border-zinc-800">
               <div>
-                <span className="text-zinc-500 font-semibold block">Unidade de Saúde:</span>
+                <span className="text-zinc-500 dark:text-zinc-400 font-semibold block">Unidade de Saúde:</span>
                 <span className="font-extrabold text-blue-900 dark:text-blue-300 text-sm">
                   {userUnitNome || "USF Arrozal 3"}
                 </span>
               </div>
               <div>
-                <span className="text-zinc-500 font-semibold block">Usuário Responsável:</span>
+                <span className="text-zinc-500 dark:text-zinc-400 font-semibold block">Usuário Responsável:</span>
                 <span className="font-bold text-zinc-900 dark:text-zinc-100">
-                  {userProfile?.name || "Gerente Arrozal 3"}
+                  {userProfile?.name || (isVisitor ? "Visitante (Somente Leitura)" : "Gerente Arrozal 3")}
                 </span>
               </div>
               <div>
-                <span className="text-zinc-500 font-semibold block">Perfil de Acesso:</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                  Gerente de Unidade
+                <span className="text-zinc-500 dark:text-zinc-400 font-semibold block">Perfil de Acesso:</span>
+                <span className={`font-bold ${isVisitor ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                  {isVisitor ? "Visitante (Somente Leitura)" : "Gerente de Unidade"}
                 </span>
               </div>
             </div>
             <p className="text-xs text-blue-800 dark:text-blue-300">
-              Selecione ou arraste a planilha exportada do e-SUS APS referente a esta Unidade de Saúde.
+              {isVisitor
+                ? "No modo visitante você pode visualizar como funciona a tela de importação e consultar o histórico de cargas, mas o envio de arquivos está bloqueado."
+                : "Selecione ou arraste a planilha exportada do e-SUS APS referente a esta Unidade de Saúde."}
             </p>
           </div>
         ) : (
           /* CABEÇALHO DO ADMINISTRADOR - SELETOR DE UNIDADES */
           <div className="space-y-3">
-            <div className="p-3 rounded-lg bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 text-xs font-medium flex items-center gap-2">
-              <Info className="h-4 w-4 shrink-0 text-amber-600" />
+            <div className="p-3 rounded-lg bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 text-xs font-medium flex items-center gap-2">
+              <Info className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
                 Você está realizando uma importação administrativa. Confirme a Unidade de Saúde correspondente ao arquivo antes de continuar.
               </span>
@@ -480,27 +484,27 @@ export default function ImportarPage() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-medium">
-            <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border dark:border-zinc-800">
-              <span className="text-zinc-500 font-semibold block">Projeto:</span>
+            <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800">
+              <span className="text-zinc-500 dark:text-zinc-400 font-semibold block">Projeto:</span>
               <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
                 {process.env.NEXT_PUBLIC_SUPABASE_URL || "Não configurado"}
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border dark:border-zinc-800">
-              <span className="text-zinc-500 font-semibold block">Teste Escrita:</span>
-              <span className={`font-bold ${writeStatus === "OK" ? "text-emerald-600" : writeStatus === "Erro" ? "text-red-600" : "text-zinc-600"}`}>
+            <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800">
+              <span className="text-zinc-500 dark:text-zinc-400 font-semibold block">Teste Escrita:</span>
+              <span className={`font-bold ${writeStatus === "OK" ? "text-emerald-600 dark:text-emerald-400" : writeStatus === "Erro" ? "text-red-600 dark:text-red-400" : "text-zinc-600 dark:text-zinc-400"}`}>
                 {writeStatus}
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border dark:border-zinc-800">
-              <span className="text-zinc-500 font-semibold block">Teste Leitura:</span>
-              <span className={`font-bold ${readStatus === "OK" ? "text-emerald-600" : readStatus === "Erro" ? "text-red-600" : "text-zinc-600"}`}>
+            <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800">
+              <span className="text-zinc-500 dark:text-zinc-400 font-semibold block">Teste Leitura:</span>
+              <span className={`font-bold ${readStatus === "OK" ? "text-emerald-600 dark:text-emerald-400" : readStatus === "Erro" ? "text-red-600 dark:text-red-400" : "text-zinc-600 dark:text-zinc-400"}`}>
                 {readStatus}
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border dark:border-zinc-800">
-              <span className="text-zinc-500 font-semibold block">Unidade Vinculada:</span>
-              <span className="font-bold text-blue-600 truncate block">
+            <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800">
+              <span className="text-zinc-500 dark:text-zinc-400 font-semibold block">Unidade Vinculada:</span>
+              <span className="font-bold text-blue-600 dark:text-blue-400 truncate block">
                 {activeUnitNameDisplay}
               </span>
             </div>
@@ -526,7 +530,7 @@ export default function ImportarPage() {
             <div className="rounded-lg border border-purple-200 bg-purple-50/60 p-4 shadow-2xs dark:border-purple-900/60 dark:bg-purple-950/30 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-extrabold text-purple-900 dark:text-purple-200">
-                  <CheckCircle2 className="h-4 w-4 text-purple-600 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0" />
                   <span>{fivePatientsResult.message}</span>
                 </div>
                 <span className="text-xs font-bold bg-purple-200 text-purple-900 dark:bg-purple-900 dark:text-purple-100 px-2 py-0.5 rounded">
@@ -536,28 +540,28 @@ export default function ImportarPage() {
 
               {/* ESTATÍSTICAS REAIS REGISTRADAS NO SUPABASE */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-medium">
-                <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 flex justify-between">
+                <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-purple-900/50 flex justify-between">
                   <span>Novos Pacientes:</span>
-                  <span className="font-extrabold text-purple-600">{fivePatientsResult.newPatients}</span>
+                  <span className="font-extrabold text-purple-600 dark:text-purple-400">{fivePatientsResult.newPatients}</span>
                 </div>
-                <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 flex justify-between">
+                <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-purple-900/50 flex justify-between">
                   <span>Pacientes Existentes:</span>
-                  <span className="font-extrabold text-blue-600">{fivePatientsResult.updatedPatients}</span>
+                  <span className="font-extrabold text-blue-600 dark:text-blue-400">{fivePatientsResult.updatedPatients}</span>
                 </div>
-                <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 flex justify-between">
+                <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-purple-900/50 flex justify-between">
                   <span>Novos Vínculos:</span>
-                  <span className="font-extrabold text-blue-600">{fivePatientsResult.newLinks}</span>
+                  <span className="font-extrabold text-blue-600 dark:text-blue-400">{fivePatientsResult.newLinks}</span>
                 </div>
-                <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 flex justify-between">
+                <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-purple-900/50 flex justify-between">
                   <span>Vínculos Atualizados:</span>
-                  <span className="font-extrabold text-blue-600">{fivePatientsResult.updatedLinks}</span>
+                  <span className="font-extrabold text-blue-600 dark:text-blue-400">{fivePatientsResult.updatedLinks}</span>
                 </div>
               </div>
 
               {/* TABELA DE SUCESSO DOS 5 PACIENTES */}
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs bg-white dark:bg-zinc-900 rounded-lg">
-                  <thead className="border-b border-purple-100 text-purple-900 font-bold uppercase text-[10px]">
+                  <thead className="border-b border-purple-100 dark:border-purple-900/50 text-purple-900 dark:text-purple-300 font-bold uppercase text-[10px]">
                     <tr>
                       <th className="px-3 py-1.5">Paciente (Mascarado)</th>
                       <th className="px-3 py-1.5">CPF/CNS</th>
@@ -566,14 +570,14 @@ export default function ImportarPage() {
                       <th className="px-3 py-1.5">IMC</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100 font-medium">
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800 font-medium">
                     {fivePatientsResult.maskedPatients.map((p, idx) => (
                       <tr key={idx}>
                         <td className="px-3 py-1.5 font-bold text-zinc-900 dark:text-zinc-100">{p.name}</td>
-                        <td className="px-3 py-1.5 font-mono text-zinc-600">{p.doc}</td>
-                        <td className="px-3 py-1.5 font-bold text-blue-600">{p.microarea}</td>
-                        <td className="px-3 py-1.5 text-blue-600 font-semibold">{p.pa}</td>
-                        <td className="px-3 py-1.5 text-purple-600 font-semibold">{p.bmi}</td>
+                        <td className="px-3 py-1.5 font-mono text-zinc-600 dark:text-zinc-400">{p.doc}</td>
+                        <td className="px-3 py-1.5 font-bold text-blue-600 dark:text-blue-400">{p.microarea}</td>
+                        <td className="px-3 py-1.5 text-blue-600 dark:text-blue-400 font-semibold">{p.pa}</td>
+                        <td className="px-3 py-1.5 text-purple-600 dark:text-purple-400 font-semibold">{p.bmi}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -583,7 +587,7 @@ export default function ImportarPage() {
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
                 <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-zinc-800 flex justify-between">
                   <span>Novos Pacientes:</span>
-                  <span className="font-extrabold text-blue-600">{fivePatientsResult.newPatients}</span>
+                  <span className="font-extrabold text-blue-600 dark:text-blue-400">{fivePatientsResult.newPatients}</span>
                 </div>
                 <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-zinc-800 flex justify-between">
                   <span>Atualizados:</span>
@@ -591,27 +595,27 @@ export default function ImportarPage() {
                 </div>
                 <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-zinc-800 flex justify-between">
                   <span>Novos Atendimentos:</span>
-                  <span className="font-extrabold text-emerald-600">+{fivePatientsResult.novosAtendimentos ?? 0}</span>
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">+{fivePatientsResult.novosAtendimentos ?? 0}</span>
                 </div>
                 <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-zinc-800 flex justify-between">
                   <span>Novos Pesos:</span>
-                  <span className="font-extrabold text-purple-600">+{fivePatientsResult.novosPesos ?? 0}</span>
+                  <span className="font-extrabold text-purple-600 dark:text-purple-400">+{fivePatientsResult.novosPesos ?? 0}</span>
                 </div>
                 <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-zinc-800 flex justify-between">
                   <span>PA Aferidas:</span>
-                  <span className="font-extrabold text-indigo-600">{fivePatientsResult.paCount}</span>
+                  <span className="font-extrabold text-indigo-600 dark:text-indigo-400">{fivePatientsResult.paCount}</span>
                 </div>
                 <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-purple-100 dark:border-zinc-800 flex justify-between">
                   <span>Controle Carga:</span>
-                  <span className="font-extrabold text-emerald-600">{fivePatientsResult.importDocStatus}</span>
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">{fivePatientsResult.importDocStatus}</span>
                 </div>
               </div>
             </div>
           )}
 
           {fivePatientsError && (
-            <div className="p-3 rounded-lg bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-300 border border-red-200 text-xs font-medium flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+            <div className="p-3 rounded-lg bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-900/60 text-xs font-medium flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0" />
               <span className="font-semibold">{fivePatientsError}</span>
             </div>
           )}
@@ -653,6 +657,19 @@ export default function ImportarPage() {
             </p>
           </div>
 
+          {isVisitor ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/40 p-8 text-center dark:border-amber-800/70 dark:bg-amber-950/20">
+              <div className="rounded-full bg-amber-100 p-4 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                <Lock className="h-8 w-8" />
+              </div>
+              <p className="mt-3 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                Importação bloqueada no Modo Visitante
+              </p>
+              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400 max-w-md">
+                Contas com perfil <strong>Visitante</strong> podem visualizar todas as telas e o histórico de cargas abaixo, mas não podem enviar planilhas ou modificar dados da unidade.
+              </p>
+            </div>
+          ) : (
           <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 p-8 text-center hover:border-blue-500 hover:bg-blue-50/30 dark:border-zinc-700 dark:hover:border-blue-500 dark:hover:bg-blue-950/20 transition-all cursor-pointer">
             {isAnalyzing ? (
               <div className="flex flex-col items-center space-y-2">
@@ -681,6 +698,7 @@ export default function ImportarPage() {
               </>
             )}
           </label>
+          )}
         </div>
       )}
 
@@ -742,12 +760,12 @@ export default function ImportarPage() {
           {parseResult.detectedAcsColumnName && (
             <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-4 dark:border-purple-900/60 dark:bg-purple-950/30 text-xs font-medium flex items-center justify-between">
               <div className="flex items-center gap-2 text-purple-900 dark:text-purple-200">
-                <UserCheck className="h-4 w-4 text-purple-600 shrink-0" />
+                <UserCheck className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0" />
                 <span>
                   Possível campo de ACS detectado na planilha: <strong>&quot;{parseResult.detectedAcsColumnName}&quot;</strong>
                 </span>
               </div>
-              <span className="text-[11px] font-bold text-purple-700 bg-purple-100 dark:bg-purple-900 px-2.5 py-0.5 rounded">
+              <span className="text-[11px] font-bold text-purple-700 bg-purple-100 dark:bg-purple-900 dark:text-purple-200 px-2.5 py-0.5 rounded">
                 Sugestão opcional no e-SUS
               </span>
             </div>
@@ -758,7 +776,7 @@ export default function ImportarPage() {
             <div className="rounded-xl border border-blue-200 bg-white p-5 shadow-2xs space-y-4 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center justify-between text-xs font-extrabold text-zinc-800 dark:text-zinc-200">
                 <span className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                  <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" />
                   Importando pacientes... {importProgress.processedRows} / {importProgress.totalRows}
                 </span>
                 <span>{importProgress.percent}%</span>
@@ -774,19 +792,19 @@ export default function ImportarPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-medium pt-1">
                 <div className="p-2 rounded bg-zinc-50 dark:bg-zinc-800 flex justify-between">
                   <span>Novos:</span>
-                  <span className="font-bold text-emerald-600">{importProgress.newPatients}</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">{importProgress.newPatients}</span>
                 </div>
                 <div className="p-2 rounded bg-zinc-50 dark:bg-zinc-800 flex justify-between">
                   <span>Atualizados:</span>
-                  <span className="font-bold text-blue-600">{importProgress.updatedPatients}</span>
+                  <span className="font-bold text-blue-600 dark:text-blue-400">{importProgress.updatedPatients}</span>
                 </div>
                 <div className="p-2 rounded bg-zinc-50 dark:bg-zinc-800 flex justify-between">
                   <span>Vínculos criados:</span>
-                  <span className="font-bold text-purple-600">{importProgress.newLinks}</span>
+                  <span className="font-bold text-purple-600 dark:text-purple-400">{importProgress.newLinks}</span>
                 </div>
                 <div className="p-2 rounded bg-zinc-50 dark:bg-zinc-800 flex justify-between">
                   <span>Falhas:</span>
-                  <span className="font-bold text-red-600">0</span>
+                  <span className="font-bold text-red-600 dark:text-red-400">0</span>
                 </div>
               </div>
             </div>
@@ -820,14 +838,14 @@ export default function ImportarPage() {
                 <span className="font-extrabold text-emerald-600 dark:text-emerald-400">{parseResult.integrity.rowsWith34Fields}</span>
               </div>
               <div className="rounded-lg bg-white p-2.5 shadow-2xs dark:bg-zinc-900">
-                <span className="text-zinc-500 font-medium block">Inconsistentes:</span>
-                <span className={`font-extrabold ${parseResult.integrity.inconsistentRows === 0 ? "text-emerald-600" : "text-red-600"}`}>
+                <span className="text-zinc-500 dark:text-zinc-400 font-medium block">Inconsistentes:</span>
+                <span className={`font-extrabold ${parseResult.integrity.inconsistentRows === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
                   {parseResult.integrity.inconsistentRows}
                 </span>
               </div>
               <div className="rounded-lg bg-white p-2.5 shadow-2xs dark:bg-zinc-900">
-                <span className="text-zinc-500 font-medium block">Microáreas Inv.:</span>
-                <span className={`font-extrabold ${parseResult.integrity.invalidMicroareas === 0 ? "text-emerald-600" : "text-red-600"}`}>
+                <span className="text-zinc-500 dark:text-zinc-400 font-medium block">Microáreas Inv.:</span>
+                <span className={`font-extrabold ${parseResult.integrity.invalidMicroareas === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
                   {parseResult.integrity.invalidMicroareas}
                 </span>
               </div>
@@ -861,50 +879,50 @@ export default function ImportarPage() {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs font-medium">
             <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Registros Processados:</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Registros Processados:</span>
               <span className="text-lg font-extrabold text-zinc-900 dark:text-zinc-100">{importStats.totalRows}</span>
             </div>
             <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Novos Pacientes:</span>
-              <span className="text-lg font-extrabold text-emerald-600">{importStats.newPatients}</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Novos Pacientes:</span>
+              <span className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">{importStats.newPatients}</span>
             </div>
             <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Pacientes Existentes:</span>
-              <span className="text-lg font-extrabold text-blue-600">{importStats.updatedPatients}</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Pacientes Existentes:</span>
+              <span className="text-lg font-extrabold text-blue-600 dark:text-blue-400">{importStats.updatedPatients}</span>
             </div>
             <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Falhas:</span>
-              <span className="text-lg font-extrabold text-emerald-600">{importStats.errorsCount}</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs font-medium">
-            <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Novos Vínculos com Unidade:</span>
-              <span className="text-lg font-extrabold text-blue-600">{importStats.novosVinculos}</span>
-            </div>
-            <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Vínculos Atualizados:</span>
-              <span className="text-lg font-extrabold text-blue-600">{importStats.vinculosAtualizados}</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Falhas:</span>
+              <span className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">{importStats.errorsCount}</span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs font-medium">
             <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Novos Atendimentos no Banco:</span>
-              <span className="text-lg font-extrabold text-emerald-600">+{importProgress?.novosAtendimentos ?? 0}</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Novos Vínculos com Unidade:</span>
+              <span className="text-lg font-extrabold text-blue-600 dark:text-blue-400">{importStats.novosVinculos}</span>
             </div>
             <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Novos Pesos Registrados:</span>
-              <span className="text-lg font-extrabold text-purple-600">+{importProgress?.novosPesos ?? 0}</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Vínculos Atualizados:</span>
+              <span className="text-lg font-extrabold text-blue-600 dark:text-blue-400">{importStats.vinculosAtualizados}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs font-medium">
+            <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Novos Atendimentos no Banco:</span>
+              <span className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">+{importProgress?.novosAtendimentos ?? 0}</span>
             </div>
             <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">PA Adicionadas:</span>
-              <span className="text-lg font-extrabold text-indigo-600">{importStats.paCount}</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Novos Pesos Registrados:</span>
+              <span className="text-lg font-extrabold text-purple-600 dark:text-purple-400">+{importProgress?.novosPesos ?? 0}</span>
             </div>
             <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
-              <span className="text-zinc-500 block font-semibold">Antropometrias:</span>
-              <span className="text-lg font-extrabold text-amber-600">{importStats.weightCount}</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">PA Adicionadas:</span>
+              <span className="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">{importStats.paCount}</span>
+            </div>
+            <div className="p-3 rounded-lg bg-white dark:bg-zinc-900 border border-emerald-200/60 dark:border-emerald-900/40">
+              <span className="text-zinc-500 dark:text-zinc-400 block font-semibold">Antropometrias:</span>
+              <span className="text-lg font-extrabold text-amber-600 dark:text-amber-400">{importStats.weightCount}</span>
             </div>
           </div>
 
@@ -1046,7 +1064,7 @@ export default function ImportarPage() {
                 {history.map((h) => (
                   <tr key={h.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
                     <td className="px-3 py-3 text-zinc-600 dark:text-zinc-400">{formatDateTimeBR(h.uploadedAt)}</td>
-                    <td className="px-3 py-3 font-bold text-blue-600">{h.unidadeNome}</td>
+                    <td className="px-3 py-3 font-bold text-blue-600 dark:text-blue-400">{h.unidadeNome}</td>
                     <td className="px-3 py-3">
                       <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-extrabold uppercase ${
                         h.tipoImportacao === "TESTE"
@@ -1058,10 +1076,10 @@ export default function ImportarPage() {
                       </span>
                     </td>
                     <td className="px-3 py-3 text-zinc-900 font-bold dark:text-zinc-100">{h.totalRows}</td>
-                    <td className="px-3 py-3 text-purple-600 font-bold">{h.newPatients}</td>
-                    <td className="px-3 py-3 text-blue-600 font-bold">{h.updatedPatients}</td>
-                    <td className="px-3 py-3 text-blue-600 font-bold">{(h.novosVinculos || 0) + (h.vinculosAtualizados || 0)}</td>
-                    <td className="px-3 py-3 text-emerald-600 font-bold">{h.errorsCount}</td>
+                    <td className="px-3 py-3 text-purple-600 dark:text-purple-400 font-bold">{h.newPatients}</td>
+                    <td className="px-3 py-3 text-blue-600 dark:text-blue-400 font-bold">{h.updatedPatients}</td>
+                    <td className="px-3 py-3 text-blue-600 dark:text-blue-400 font-bold">{(h.novosVinculos || 0) + (h.vinculosAtualizados || 0)}</td>
+                    <td className="px-3 py-3 text-emerald-600 dark:text-emerald-400 font-bold">{h.errorsCount}</td>
                     <td className="px-3 py-3">
                       <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold ${
                         h.status === "Concluído"
@@ -1123,7 +1141,7 @@ export default function ImportarPage() {
                   value={clearHistoryConfirmText}
                   onChange={(e) => setClearHistoryConfirmText(e.target.value)}
                   placeholder="APAGAR CARGAS"
-                  className="w-full rounded-lg border border-zinc-300 p-2 font-mono font-bold dark:border-zinc-700 dark:bg-zinc-800"
+                  className="w-full rounded-lg border border-zinc-300 bg-white p-2 font-mono font-bold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   autoFocus
                   required
                 />

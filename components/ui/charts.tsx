@@ -56,14 +56,14 @@ export function DonutChartSVG({
             fill="none"
             d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
           />
-          {(() => {
+          {total > 0 && (() => {
             let offset = 0;
             return data.map((item, i) => {
-              const strokeDasharray = `${(item.value / total) * 100} ${
-                100 - (item.value / total) * 100
-              }`;
+              const pct = (item.value / total) * 100;
+              if (pct <= 0) return null;
+              const strokeDasharray = `${pct} ${100 - pct}`;
               const currentOffset = offset;
-              offset += (item.value / total) * 100;
+              offset += pct;
               return (
                 <path
                   key={i}
@@ -89,7 +89,7 @@ export function DonutChartSVG({
         {data.map((item, idx) => (
           <div key={idx} className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
-              <span className={`h-3 w-3 rounded-full ${item.color.replace("text-", "bg-")}`} />
+              <span className={`h-3 w-3 rounded-full ${item.color.replace(/\btext-/g, "bg-")}`} />
               <span className="text-zinc-600 dark:text-zinc-400">{item.label}</span>
             </div>
             <span className="font-bold text-zinc-900 dark:text-zinc-100">{item.value}</span>
@@ -140,17 +140,17 @@ export function LineChartSVG({
           <line x1={padding} y1={getY(140)} x2={width - padding} y2={getY(140)} stroke="currentColor" className="text-zinc-200 dark:text-zinc-800" strokeDasharray="3 3" />
 
           {/* Linha 1 */}
-          <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={points1} strokeLinecap="round" strokeLinejoin="round" />
+          <polyline fill="none" stroke="currentColor" className="text-blue-600 dark:text-blue-400" strokeWidth="2.5" points={points1} strokeLinecap="round" strokeLinejoin="round" />
           {data.map((d, i) => (
-            <circle key={`c1-${i}`} cx={getX(i)} cy={getY(d.value1)} r="4" className="fill-blue-600 stroke-white stroke-2 dark:stroke-zinc-900" />
+            <circle key={`c1-${i}`} cx={getX(i)} cy={getY(d.value1)} r="4" className="fill-blue-600 dark:fill-blue-400 stroke-white stroke-2 dark:stroke-zinc-900" />
           ))}
 
           {/* Linha 2 se houver */}
           {points2 && (
             <>
-              <polyline fill="none" stroke="#059669" strokeWidth="2.5" points={points2} strokeLinecap="round" strokeLinejoin="round" />
+              <polyline fill="none" stroke="currentColor" className="text-emerald-600 dark:text-emerald-400" strokeWidth="2.5" points={points2} strokeLinecap="round" strokeLinejoin="round" />
               {data.map((d, i) => (
-                <circle key={`c2-${i}`} cx={getX(i)} cy={getY(d.value2!)} r="4" className="fill-emerald-600 stroke-white stroke-2 dark:stroke-zinc-900" />
+                <circle key={`c2-${i}`} cx={getX(i)} cy={getY(d.value2!)} r="4" className="fill-emerald-600 dark:fill-emerald-400 stroke-white stroke-2 dark:stroke-zinc-900" />
               ))}
             </>
           )}
@@ -167,12 +167,12 @@ export function LineChartSVG({
       {/* Legenda */}
       <div className="flex justify-center gap-4 text-xs pt-1">
         <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
+          <span className="h-2.5 w-2.5 rounded-full bg-blue-600 dark:bg-blue-400" />
           <span className="text-zinc-600 dark:text-zinc-400">{data[0].label1 || "Sistólica"}</span>
         </div>
         {data[0].value2 !== undefined && (
           <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
             <span className="text-zinc-600 dark:text-zinc-400">{data[0].label2 || "Diastólica"}</span>
           </div>
         )}

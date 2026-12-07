@@ -186,6 +186,8 @@ export function ManagerObservationsSection({
                 <ShieldCheck className="h-3 w-3" />
                 {canEdit
                   ? "Controle Gerencial (Edição Habilitada)"
+                  : role === "VISITANTE"
+                  ? "Modo Visitante — Somente Leitura"
                   : "Visível para ACS — Orientação da Gerência"}
               </span>
             </div>
@@ -210,7 +212,7 @@ export function ManagerObservationsSection({
       {/* Mensagens de Sucesso / Erro */}
       {errorMsg && (
         <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
-          <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -218,7 +220,7 @@ export function ManagerObservationsSection({
       {successMsg && (
         <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{successMsg}</span>
           </div>
           <button
@@ -243,7 +245,7 @@ export function ManagerObservationsSection({
                 ? "Editar Observação da Gerência (Mantém Histórico)"
                 : "Nova Observação da Gerência para o Paciente"}
             </h3>
-            <span className="text-[11px] text-zinc-500">
+            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
               Responsável: <strong>{userProfile?.name || "Gerente da Unidade"}</strong>
             </span>
           </div>
@@ -291,7 +293,7 @@ export function ManagerObservationsSection({
               type="button"
               onClick={handleCancel}
               disabled={saving}
-              className="rounded-lg border border-zinc-300 px-3.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 cursor-pointer"
+              className="rounded-lg border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
             >
               Cancelar
             </button>
@@ -406,7 +408,7 @@ export function ManagerObservationsSection({
           <button
             type="button"
             onClick={() => setShowFullHistory((prev) => !prev)}
-            className="flex w-full items-center justify-between text-left text-xs font-extrabold uppercase tracking-wider text-indigo-900 dark:text-indigo-200 hover:text-indigo-700 cursor-pointer py-1"
+            className="flex w-full items-center justify-between text-left text-xs font-extrabold uppercase tracking-wider text-indigo-900 dark:text-indigo-200 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer py-1"
           >
             <span className="flex items-center gap-1.5">
               <History className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />

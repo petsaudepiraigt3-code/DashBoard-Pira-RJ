@@ -204,13 +204,13 @@ export default function IndicadoresPage() {
   return (
     <AppLayout pageTitle="Painel de Indicadores Institucionais DCNT">
       {/* Indicador de Fonte de Dados Real */}
-      <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+      <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400 font-medium">
         <span>
           Fonte de Dados: {loading ? "Carregando..." : `Eventos Operacionais Reais (${totalPacientes} pacientes | ${totalAcoesRegistradas} ações registradas)`}
         </span>
         <button
           onClick={loadData}
-          className="flex items-center gap-1 text-xs text-blue-600 hover:underline cursor-pointer"
+          className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
         >
           <RefreshCw className="h-3 w-3" />
           <span>Atualizar Dados</span>
@@ -297,7 +297,7 @@ export default function IndicadoresPage() {
               Indicadores de Cobertura e Acompanhamento por ACS
             </h2>
           </div>
-          <span className="text-xs text-zinc-500 italic">
+          <span className="text-xs text-zinc-500 dark:text-zinc-400 italic">
             Monitoramento de apoio à gestão da equipe (sem ordem classificatória)
           </span>
         </div>

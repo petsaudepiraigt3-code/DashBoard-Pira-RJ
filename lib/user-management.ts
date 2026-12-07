@@ -48,7 +48,7 @@ export async function manageUsers(req: Request, action: 'create' | 'access' | 'r
       if (old && (old.data.perfil !== 'ACS' || old.data.unidadeId !== requester.unidadeId)) throw new AccessError('Usuário fora da sua unidade.', 403);
       role = 'ACS'; unit = requester.unidadeId;
     }
-    if (!['ADMIN', 'GERENTE', 'ACS'].includes(role) || (role !== 'ADMIN' && !unit)) throw new AccessError('Perfil ou unidade inválidos.', 400);
+    if (!['ADMIN', 'GERENTE', 'ACS', 'VISITANTE'].includes(role) || (role !== 'ADMIN' && !unit)) throw new AccessError('Perfil ou unidade inválidos.', 400);
     if (role !== 'ADMIN') {
       const { data: unitRow, error } = await admin.from('app_documents').select('data').eq('path', `unidades/${unit}`).maybeSingle();
       if (error) throw error;

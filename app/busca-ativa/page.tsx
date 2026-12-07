@@ -350,7 +350,7 @@ export default function BuscaAtivaPage() {
 
             <button
               onClick={loadData}
-              className="flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 cursor-pointer"
+              className="flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Sincronizar</span>
@@ -493,7 +493,7 @@ export default function BuscaAtivaPage() {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => router.push(`/pacientes/${p.id}`)}
-                          className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 cursor-pointer"
+                          className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 cursor-pointer"
                           title="Ver prontuário do paciente"
                         >
                           <Eye className="h-4 w-4" />
@@ -511,7 +511,7 @@ export default function BuscaAtivaPage() {
                             <span>{p.observacaoGerenteAtual ? "Editar Obs." : "Observação"}</span>
                           </button>
                         )}
-                        {role === "ACS" && p.observacaoGerenteAtual && (
+                        {(role === "ACS" || role === "VISITANTE") && p.observacaoGerenteAtual && (
                           <button
                             onClick={() => {
                               setObsPatient(p);
@@ -536,7 +536,7 @@ export default function BuscaAtivaPage() {
                         {role === "ACS" && p.priority !== "Acompanhado" && (
                           <button
                             onClick={() => handleMarkAsAcompanhado(p.id)}
-                            className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
+                            className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40 cursor-pointer"
                             title="Marcar como Acompanhado"
                           >
                             <Check className="h-4 w-4" />

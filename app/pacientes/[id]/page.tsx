@@ -158,7 +158,7 @@ export default function PacienteDetalhePage({
 
   const isAccessAllowed =
     role === "ADMIN" ||
-    (role === "GERENTE" && (!userUnitId || patUnitId === userUnitId)) ||
+    ((role === "GERENTE" || role === "VISITANTE") && (!userUnitId || patUnitId === userUnitId)) ||
     (role === "ACS" &&
       (!userUnitId || patUnitId === userUnitId) &&
       normalizedAcsCodes.length > 0 &&
@@ -329,13 +329,13 @@ export default function PacienteDetalhePage({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 text-xs font-medium">
+          <div className="flex flex-wrap gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-200">
             <div className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 dark:bg-zinc-800">
-              <Phone className="h-3.5 w-3.5 text-zinc-500" />
+              <Phone className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
               <span>{patient.phone ? formatPhoneBR(patient.phone) : "Sem telefone"}</span>
             </div>
             <div className="flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 dark:bg-zinc-800">
-              <MapPin className="h-3.5 w-3.5 text-zinc-500" />
+              <MapPin className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
               <span>{patient.microarea} ({patient.acsName})</span>
             </div>
           </div>
@@ -344,11 +344,11 @@ export default function PacienteDetalhePage({
         {/* Tags de Condições Registradas */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Fatores de Risco & Condições DCNT:
             </span>
             {(role === "ADMIN" || role === "GERENTE") && (
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 Clique em uma condição crônica para ativar/desativar no prontuário:
               </span>
             )}
@@ -361,7 +361,7 @@ export default function PacienteDetalhePage({
                 className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
                   patient.hasHypertension
                     ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                    : "border border-dashed border-zinc-300 text-zinc-400 hover:border-blue-400 hover:text-blue-600 dark:border-zinc-700"
+                    : "border border-dashed border-zinc-300 text-zinc-500 hover:border-blue-400 hover:text-blue-600 dark:border-zinc-700 dark:text-zinc-400 dark:hover:text-blue-300"
                 } ${role === "ADMIN" || role === "GERENTE" ? "cursor-pointer" : "cursor-default"}`}
               >
                 {patient.hasHypertension ? "Hipertensão Arterial (HAS)" : "+ Hipertensão"}
@@ -374,7 +374,7 @@ export default function PacienteDetalhePage({
                 className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
                   patient.hasDiabetes
                     ? "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300"
-                    : "border border-dashed border-zinc-300 text-zinc-400 hover:border-purple-400 hover:text-purple-600 dark:border-zinc-700"
+                    : "border border-dashed border-zinc-300 text-zinc-500 hover:border-purple-400 hover:text-purple-600 dark:border-zinc-700 dark:text-zinc-400 dark:hover:text-purple-300"
                 } ${role === "ADMIN" || role === "GERENTE" ? "cursor-pointer" : "cursor-default"}`}
               >
                 {patient.hasDiabetes ? "Diabetes Mellitus (DM)" : "+ Diabetes"}
@@ -397,7 +397,7 @@ export default function PacienteDetalhePage({
                 className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
                   patient.isSmoker
                     ? "bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"
-                    : "border border-dashed border-zinc-300 text-zinc-400 hover:border-zinc-400 hover:text-zinc-600 dark:border-zinc-700"
+                    : "border border-dashed border-zinc-300 text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 dark:border-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
                 } ${role === "ADMIN" || role === "GERENTE" ? "cursor-pointer" : "cursor-default"}`}
               >
                 {patient.isSmoker ? "Tabagismo" : "+ Tabagismo"}
@@ -410,7 +410,7 @@ export default function PacienteDetalhePage({
                 className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
                   patient.hasCardiovascularDisease
                     ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
-                    : "border border-dashed border-zinc-300 text-zinc-400 hover:border-rose-400 hover:text-rose-600 dark:border-zinc-700"
+                    : "border border-dashed border-zinc-300 text-zinc-500 hover:border-rose-400 hover:text-rose-600 dark:border-zinc-700 dark:text-zinc-400 dark:hover:text-rose-300"
                 } ${role === "ADMIN" || role === "GERENTE" ? "cursor-pointer" : "cursor-default"}`}
               >
                 {patient.hasCardiovascularDisease ? "Doença Cardiovascular" : "+ Doença Cardiovascular"}

@@ -6,15 +6,18 @@ import { db } from "@/lib/store/documents";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { doc, getDoc, getDocs, collection } from "@/lib/store/documents";
 import { useRouter } from "next/navigation";
-import { HeartPulse, Lock, Mail, AlertCircle, Loader2 } from "lucide-react";
+import { HeartPulse, Lock, Mail, AlertCircle, Loader2, Eye, QrCode } from "lucide-react";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { VisitorQrModal } from "@/components/ui/visitor-qr-modal";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const router = useRouter();
-  const { userProfile, unauthorizedMessage, loading: authLoading, loginWithDevCredentials } = useAuth();
+  const { userProfile, unauthorizedMessage, loading: authLoading, loginWithDevCredentials, loginAsVisitor } = useAuth();
   useEffect(() => {
     if (userProfile?.ativo) {
       router.replace('/dashboard');
@@ -43,6 +46,13 @@ export default function LoginPage() {
           password: cleanPassword,
         });
         if (authError || !data.user) {
+          if (cleanEmail === 'visitante@dcntsaude.gov.br' && (cleanPassword === 'Admin@123456' || cleanPassword === 'Visitante123!')) {
+            const visitorRes = await loginAsVisitor();
+            if (visitorRes.success) {
+              router.replace('/dashboard');
+              return;
+            }
+          }
           setError(
             authError?.message?.toLowerCase().includes('invalid')
               ? 'E-mail ou senha inválidos no Supabase Auth. Se for uma conta recém-criada ou de teste, verifique o cadastro em Configurações > Usuários.'
@@ -83,7 +93,7 @@ export default function LoginPage() {
           if (matchedDoc) p = matchedDoc.data();
         }
         const roleNorm = String(p?.perfil || '').trim().toUpperCase();
-        if (p && p.ativo !== false && ['ADMIN', 'GERENTE', 'ACS'].includes(roleNorm)) {
+        if (p && p.ativo !== false && ['ADMIN', 'GERENTE', 'ACS', 'VISITANTE'].includes(roleNorm)) {
           router.replace('/dashboard');
           return;
         }
@@ -112,8 +122,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-zinc-50 to-zinc-100 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950 p-4 font-sans">
-      <div className="w-full max-w-md space-y-8 rounded-2xl bg-white/90 p-8 shadow-xl backdrop-blur-md border border-zinc-200/80 dark:bg-zinc-900/90 dark:border-zinc-800">
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-zinc-50 to-zinc-100 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950 p-4 font-sans">
+      {/* Alternador de Tema no Canto Superior Direito */}
+      <div className="fixed top-4 right-4 z-40">
+        <ThemeToggle showLabel />
+      </div>
+
+      <div className="w-full max-w-md space-y-8 rounded-2xl bg-white/95 p-8 shadow-xl backdrop-blur-md border border-zinc-200/80 dark:bg-zinc-900/90 dark:border-zinc-800">
         
         {/* Cabeçalho de Identidade e Parceria */}
         <div className="text-center space-y-4">
@@ -121,7 +136,7 @@ export default function LoginPage() {
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
               Desenvolvido em Parceria Institucional
             </span>
-            <div className="grid grid-cols-4 items-center gap-1.5 rounded-2xl bg-white p-2.5 border border-zinc-200 shadow-sm dark:bg-zinc-800 dark:border-zinc-700">
+            <div className="grid grid-cols-4 items-center gap-1.5 rounded-2xl bg-white p-2.5 border border-zinc-200 shadow-sm dark:bg-white/95 dark:border-zinc-700">
               <div className="flex h-12 items-center justify-center p-0.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -130,7 +145,7 @@ export default function LoginPage() {
                   className="max-h-full max-w-full object-contain"
                 />
               </div>
-              <div className="flex h-12 items-center justify-center p-0.5 border-l border-zinc-200 dark:border-zinc-700">
+              <div className="flex h-12 items-center justify-center p-0.5 border-l border-zinc-200 dark:border-zinc-300">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/logo-sus.jpg"
@@ -138,7 +153,7 @@ export default function LoginPage() {
                   className="max-h-full max-w-full object-contain"
                 />
               </div>
-              <div className="flex h-12 items-center justify-center p-0.5 border-l border-zinc-200 dark:border-zinc-700">
+              <div className="flex h-12 items-center justify-center p-0.5 border-l border-zinc-200 dark:border-zinc-300">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/logo-pet-saude.jpg"
@@ -146,7 +161,7 @@ export default function LoginPage() {
                   className="max-h-full max-w-full object-contain"
                 />
               </div>
-              <div className="flex h-12 items-center justify-center p-0.5 border-l border-zinc-200 dark:border-zinc-700">
+              <div className="flex h-12 items-center justify-center p-0.5 border-l border-zinc-200 dark:border-zinc-300">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/logo-ugb-ferp.jpg"
@@ -234,46 +249,47 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Credenciais de Demonstração Rápidas para Teste */}
+        {/* Acesso Visitante (Somente Leitura) e QR Code */}
         <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-          <p className="text-center text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
-            Acesso Rápido para Testes:
-          </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setEmail("admin@dcntsaude.gov.br");
-                setPassword("Admin@123456");
+              disabled={loading}
+              onClick={async () => {
+                setError(null);
+                setLoading(true);
+                const res = await loginAsVisitor();
+                if (res.success) {
+                  router.replace("/dashboard");
+                } else {
+                  setError(res.error || "Não foi possível iniciar o modo visitante.");
+                  setLoading(false);
+                }
               }}
-              className="px-2 py-1.5 text-xs font-medium bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-lg dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer text-center"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-950/70 cursor-pointer disabled:opacity-50"
             >
-              Admin
+              <Eye className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>Entrar como Visitante</span>
             </button>
+
             <button
               type="button"
-              onClick={() => {
-                setEmail("gerente@dcntsaude.gov.br");
-                setPassword("Admin@123456");
-              }}
-              className="px-2 py-1.5 text-xs font-medium bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-lg dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer text-center"
+              onClick={() => setIsQrModalOpen(true)}
+              title="Gerar QR Code com login automático na conta Visitante"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-xs font-bold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 cursor-pointer shrink-0"
             >
-              Gerente
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("acs@dcntsaude.gov.br");
-                setPassword("Admin@123456");
-              }}
-              className="px-2 py-1.5 text-xs font-medium bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-lg dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer text-center"
-            >
-              ACS
+              <QrCode className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <span>QR Code</span>
             </button>
           </div>
         </div>
 
       </div>
+
+      <VisitorQrModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+      />
     </div>
   );
 }

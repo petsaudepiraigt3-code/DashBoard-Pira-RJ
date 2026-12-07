@@ -16,7 +16,7 @@ import {
   ManagerObservationRevision,
   ManagerObservationCategory,
 } from "@/types/dcnt";
-import { MOCK_UNIT_NAME } from "@/data/mock-data";
+import { MOCK_PATIENTS, MOCK_UNIT_NAME } from "@/data/mock-data";
 import { compareActionsChronological } from "@/lib/utils/returns";
 import { normalizeUnitId, buildUnitAliasMap, resolveCanonicalUnitId } from "@/lib/store/units";
 import { DEFAULT_DCNT_PARAMETERS, getDcntParametersFromStore } from "@/lib/store/parameters";
@@ -545,8 +545,11 @@ export async function getAllPatientsFromStore(options?: FetchPatientsOptions): P
       : undefined;
 
     let targetUnitId = options?.userUnitId ? resolveCanonicalUnitId(options.userUnitId, unitAliasMap) : null;
-    const isGerente = String(options?.role || "").toUpperCase() === "GERENTE";
-    const isAcs = String(options?.role || "").toUpperCase() === "ACS";
+    const normalizedRole = String(options?.role || "").toUpperCase();
+    const isGerente = normalizedRole === "GERENTE";
+    const isVisitante = normalizedRole === "VISITANTE";
+    const isUnitScopedManagerView = isGerente || isVisitante;
+    const isAcs = normalizedRole === "ACS";
 
     let rawDocs: Array<{ id: string; data: () => Record<string, any> }> = querySnapshot.docs;
 
@@ -579,7 +582,7 @@ export async function getAllPatientsFromStore(options?: FetchPatientsOptions): P
     }
 
     const gerenteHasDirectUnitMatch =
-      isGerente && targetUnitId
+      isUnitScopedManagerView && targetUnitId
         ? rawDocs.some((d) => {
             const dData = d.data();
             const dUnit = resolveCanonicalUnitId(dData.unidadeId || dData.unidadeNome, unitAliasMap);
@@ -610,7 +613,7 @@ export async function getAllPatientsFromStore(options?: FetchPatientsOptions): P
             return;
           }
         }
-      } else if (isGerente) {
+      } else if (isUnitScopedManagerView) {
         if (targetUnitId && gerenteHasDirectUnitMatch && pUnitId.toUpperCase() !== targetUnitId.toUpperCase()) {
           return;
         }
@@ -628,6 +631,13 @@ export async function getAllPatientsFromStore(options?: FetchPatientsOptions): P
   } catch (err) {
     console.error("Erro ao buscar pacientes no Store:", err);
   }
+  if (list.length === 0 && String(options?.role || "").toUpperCase() === "VISITANTE") {
+    return MOCK_PATIENTS.map((p) => ({
+      ...p,
+      unidadeId: p.unidadeId || options?.userUnitId || "USF-003",
+      unidadeNome: p.unidadeNome || MOCK_UNIT_NAME,
+    }));
+  }
   return list;
 }
 
@@ -644,7 +654,13 @@ export async function getPatientByIdFromStore(
       getDcntParametersFromStore().catch(() => DEFAULT_DCNT_PARAMETERS),
     ]);
 
-    if (!patSnap.exists()) return null;
+    if (!patSnap.exists()) {
+      if (String(options?.role || "").toUpperCase() === "VISITANTE") {
+        const mock = MOCK_PATIENTS.find((p) => p.id === patientId);
+        return mock ? { ...mock, unidadeId: mock.unidadeId || options?.userUnitId || "USF-003" } : null;
+      }
+      return null;
+    }
 
     const { unitAliasMap, microareaAcsMap } = buildUnitAndMicroareaMaps(unitsSnap, maSnap);
     const data = patSnap.data() as RawStorePatientData;
@@ -656,6 +672,10 @@ export async function getPatientByIdFromStore(
       dcntParams,
     });
   } catch {
+    if (String(options?.role || "").toUpperCase() === "VISITANTE") {
+      const mock = MOCK_PATIENTS.find((p) => p.id === patientId);
+      return mock ? { ...mock, unidadeId: mock.unidadeId || options?.userUnitId || "USF-003" } : null;
+    }
     return null;
   }
 }

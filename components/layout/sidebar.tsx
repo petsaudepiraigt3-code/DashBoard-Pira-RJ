@@ -66,7 +66,7 @@ export function Sidebar({
         <div className="flex h-32 items-center justify-between px-2.5 border-b border-zinc-100 dark:border-zinc-800">
           <div className="flex items-center w-full overflow-hidden">
             {!collapsed ? (
-              <div className="flex flex-col w-full gap-1.5 bg-white p-2 rounded-xl border border-zinc-200/90 shadow-2xs dark:bg-zinc-800 dark:border-zinc-700">
+              <div className="flex flex-col w-full gap-1.5 bg-white p-2 rounded-xl border border-zinc-200/90 shadow-2xs dark:bg-white/95 dark:border-zinc-700">
                 <div className="flex items-center justify-between gap-1 h-10">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -74,7 +74,7 @@ export function Sidebar({
                     alt="Prefeitura de Piraí"
                     className="h-10 w-auto max-w-[58%] object-contain"
                   />
-                  <div className="h-7 w-px bg-zinc-200 dark:bg-zinc-700" />
+                  <div className="h-7 w-px bg-zinc-200 dark:bg-zinc-300" />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/logo-sus.jpg"
@@ -82,7 +82,7 @@ export function Sidebar({
                     className="h-9 w-auto max-w-[38%] object-contain"
                   />
                 </div>
-                <div className="h-px w-full bg-zinc-100 dark:bg-zinc-700/60" />
+                <div className="h-px w-full bg-zinc-100 dark:bg-zinc-200" />
                 <div className="flex items-center justify-between gap-1 h-9">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -90,7 +90,7 @@ export function Sidebar({
                     alt="PET-Saúde Informação e Saúde Digital"
                     className="h-9 w-auto max-w-[55%] object-contain"
                   />
-                  <div className="h-7 w-px bg-zinc-200 dark:bg-zinc-700" />
+                  <div className="h-7 w-px bg-zinc-200 dark:bg-zinc-300" />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/logo-ugb-ferp.jpg"
@@ -100,7 +100,7 @@ export function Sidebar({
                 </div>
               </div>
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white p-1 border border-zinc-200 shadow-xs dark:bg-zinc-800 dark:border-zinc-700">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white p-1 border border-zinc-200 shadow-xs dark:bg-white/95 dark:border-zinc-700">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/logo-pet-saude.jpg"
@@ -113,7 +113,7 @@ export function Sidebar({
 
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors shrink-0 ml-1 cursor-pointer"
+            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors shrink-0 ml-1 cursor-pointer"
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -151,16 +151,16 @@ export function Sidebar({
             <span className="block text-[9px] font-extrabold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 text-center">
               Parceria Institucional
             </span>
-            <div className="flex items-center justify-around gap-1 bg-white p-1.5 rounded-lg border border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700">
+            <div className="flex items-center justify-around gap-1 bg-white p-1.5 rounded-lg border border-zinc-200 dark:bg-white/95 dark:border-zinc-700">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo-prefeitura-pirai.png" alt="Prefeitura de Piraí" className="h-6 w-auto object-contain" />
-              <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-700" />
+              <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-300" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo-sus.jpg" alt="SUS" className="h-6 w-auto object-contain" />
-              <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-700" />
+              <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-300" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo-pet-saude.jpg" alt="PET-Saúde" className="h-6 w-auto object-contain" />
-              <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-700" />
+              <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-300" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo-ugb-ferp.jpg" alt="UGB FERP" className="h-6 w-auto object-contain rounded-xs" />
             </div>
@@ -189,7 +189,7 @@ export function Sidebar({
 
             <button
               onClick={logout}
-              className="rounded-lg p-2 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-colors"
+              className="rounded-lg p-2 text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-colors cursor-pointer"
               title="Sair do sistema"
               aria-label="Sair do sistema"
             >
