@@ -22,6 +22,7 @@ import { normalizeUnitId, buildUnitAliasMap, resolveCanonicalUnitId } from "@/li
 import { DEFAULT_DCNT_PARAMETERS, getDcntParametersFromStore } from "@/lib/store/parameters";
 import { evaluatePatientBoasPraticas } from "@/lib/utils/boas-praticas";
 import { calculateAdminPriorityScore } from "@/lib/utils/priority";
+import { anonymizePatientForVisitor } from "@/lib/utils/privacy";
 
 export interface StorePatientDoc {
   id: string;
@@ -631,14 +632,17 @@ export async function getAllPatientsFromStore(options?: FetchPatientsOptions): P
   } catch (err) {
     console.error("Erro ao buscar pacientes no Store:", err);
   }
-  if (list.length === 0 && String(options?.role || "").toUpperCase() === "VISITANTE") {
-    return MOCK_PATIENTS.map((p) => ({
-      ...p,
-      unidadeId: p.unidadeId || options?.userUnitId || "USF-003",
-      unidadeNome: p.unidadeNome || MOCK_UNIT_NAME,
-    }));
+  const isVisitorQuery = String(options?.role || "").toUpperCase() === "VISITANTE";
+  if (list.length === 0 && isVisitorQuery) {
+    return MOCK_PATIENTS.map((p) =>
+      anonymizePatientForVisitor({
+        ...p,
+        unidadeId: p.unidadeId || options?.userUnitId || "USF-003",
+        unidadeNome: p.unidadeNome || MOCK_UNIT_NAME,
+      })
+    );
   }
-  return list;
+  return isVisitorQuery ? list.map(anonymizePatientForVisitor) : list;
 }
 
 export async function getPatientByIdFromStore(
@@ -646,6 +650,7 @@ export async function getPatientByIdFromStore(
   options?: FetchPatientsOptions
 ): Promise<Patient | null> {
   if (!patientId) return null;
+  const isVisitorQuery = String(options?.role || "").toUpperCase() === "VISITANTE";
   try {
     const [unitsSnap, maSnap, patSnap, dcntParams] = await Promise.all([
       getDocs(collection(db, "unidades")).catch(() => null),
@@ -655,9 +660,14 @@ export async function getPatientByIdFromStore(
     ]);
 
     if (!patSnap.exists()) {
-      if (String(options?.role || "").toUpperCase() === "VISITANTE") {
+      if (isVisitorQuery) {
         const mock = MOCK_PATIENTS.find((p) => p.id === patientId);
-        return mock ? { ...mock, unidadeId: mock.unidadeId || options?.userUnitId || "USF-003" } : null;
+        return mock
+          ? anonymizePatientForVisitor({
+              ...mock,
+              unidadeId: mock.unidadeId || options?.userUnitId || "USF-003",
+            })
+          : null;
       }
       return null;
     }
@@ -665,16 +675,22 @@ export async function getPatientByIdFromStore(
     const { unitAliasMap, microareaAcsMap } = buildUnitAndMicroareaMaps(unitsSnap, maSnap);
     const data = patSnap.data() as RawStorePatientData;
 
-    return hydratePatientFromStoreDoc(patSnap.id, data, {
+    const hydrated = hydratePatientFromStoreDoc(patSnap.id, data, {
       unitAliasMap,
       microareaAcsMap,
       options,
       dcntParams,
     });
+    return isVisitorQuery ? anonymizePatientForVisitor(hydrated) : hydrated;
   } catch {
-    if (String(options?.role || "").toUpperCase() === "VISITANTE") {
+    if (isVisitorQuery) {
       const mock = MOCK_PATIENTS.find((p) => p.id === patientId);
-      return mock ? { ...mock, unidadeId: mock.unidadeId || options?.userUnitId || "USF-003" } : null;
+      return mock
+        ? anonymizePatientForVisitor({
+            ...mock,
+            unidadeId: mock.unidadeId || options?.userUnitId || "USF-003",
+          })
+        : null;
     }
     return null;
   }
