@@ -58,7 +58,7 @@ export function AppLayout({
               <div className="flex items-center gap-2 font-semibold">
                 <Eye className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <span>
-                  <strong>Modo Visitante (Somente Leitura):</strong> você pode explorar todas as telas e relatórios da Gerência, mas alterações, cadastros e importações estão bloqueados.
+                  <strong>Modo Visitante (Somente Leitura):</strong> nomes, CPF, CNS, telefone e endereço dos pacientes são substituídos por dados fictícios por privacidade (LGPD). Alterações, cadastros e importações estão bloqueados.
                 </span>
               </div>
               <span className="inline-flex items-center gap-1 self-start sm:self-auto rounded-md bg-amber-200/70 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900 dark:bg-amber-900/70 dark:text-amber-200 shrink-0">
